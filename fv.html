@@ -73,19 +73,87 @@ details summary{cursor:pointer;color:var(--ink)}
 [hidden]{display:none!important}
 .printonly{display:none}
 @media print{
-  @page{size:A4;margin:10mm}
-  html,body{background:#0e1116;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .top,.tabs,.noprint,#login,#choix,.row button{display:none!important}
-  .printonly{display:block;color:var(--ink)}
-  .card{padding:8px;margin-top:8px;break-inside:auto}
-  .panel,.mini,.piste,.kpi div{break-inside:avoid}
+  /* RAPPORT IMPRIMÉ : fond blanc, encre foncée, couleurs assombries pour rester lisibles sur papier */
+  @page{size:A4;margin:12mm 11mm 14mm}
+  :root{--bg:#fff;--panel:#fff;--panel2:#f4f6f8;--line:#cfd6de;--ink:#111827;--soft:#4b5563;--orange:#c2410c;--cyan:#0e7490;--vert:#15803d;--rouge:#b91c1c;--jaune:#a16207}
+  html,body{background:#fff!important;color:#111827;font-size:10.5pt;line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .top,.tabs,.noprint,#login,#choix,.row button,details:not([open]){display:none!important}
+  .printonly{display:block}
+  #printHead{border-bottom:2.5px solid #111827;padding:0 0 6px;margin-bottom:4px}
+  #printHead h1{font-size:19pt!important;color:#111827}#printHead div{color:#4b5563!important;font-size:10pt}
+  .card{background:#fff!important;border:0!important;padding:4px 0!important;margin-top:10px;break-inside:auto}
+  .card h2{font-size:14pt;border-bottom:1px solid #cfd6de;padding-bottom:3px;margin-top:6px}
+  section[data-p="evo"]{break-before:page}
+  .mini,.piste,.kpi div,.verdict,table,.fig,.panel > h3{break-inside:avoid}
+  .panel{break-inside:auto}
+  .panel,.mini,.kpi div,.verdict,.piste{background:#fff!important;border:1px solid #cfd6de!important;box-shadow:none!important}
+  .panel > h3{color:#111827!important;font-size:11pt}
   section[data-p]:not(.noprint){display:block!important}
   .wrap{padding:0;max-width:none}
-  .dash{grid-template-columns:1.55fr 1fr}.dash .full{grid-column:1/-1}
+  .dash{grid-template-columns:1fr}.fig svg{max-height:72mm;width:auto;max-width:100%;margin:0 auto}
+  .kpi{grid-template-columns:repeat(4,1fr)}
+  .kpi span{font-size:8.5pt;color:#4b5563}.kpi b{font-size:18pt!important;color:#111827}.kpi.grand div b{font-size:22pt!important}.kpi small{font-size:8.5pt;color:#4b5563}
+  th,td{font-size:9.5pt;padding:4px 5px;border-color:#cfd6de}th{color:#374151;background:#f4f6f8}
+  .note,.src{color:#4b5563!important;font-size:9pt}
+  .warn{background:#fef2f2!important;color:#991b1b!important;border-color:#fecaca!important}
+  .okb{background:#f0fdf4!important;color:#166534!important;border-color:#bbf7d0!important}
+  a{color:#111827;text-decoration:none}
+  /* graphiques (couleurs écrites dans le SVG) */
+  .fig svg,.mini svg{background:#fff}
+  [stroke="#2a313b"]{stroke:#d9dee5}[fill="#8b98a8"]{fill:#374151}
+  [stroke="#ff8a3d"]{stroke:#c2410c}[fill="#ff8a3d"]{fill:#c2410c}
+  [stroke="#3ad1e8"]{stroke:#0e7490}[fill="#3ad1e8"]{fill:#0e7490}
+  [stroke="#f2c94c"]{stroke:#a16207}[fill="#f2c94c"]{fill:#a16207}
+  [stroke="#4ade80"]{stroke:#15803d}[fill="#0e1116"]{fill:#fff}
 }
 .mode{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:6px}
 .mode button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:12px 14px;border:1.5px solid var(--line);background:transparent;color:inherit;border-radius:12px;cursor:pointer;font:inherit}
 .mode button small{color:var(--soft);font-size:13px}.mode button[aria-pressed="true"]{border-color:var(--cyan);background:rgba(58,209,232,.08)}
+
+/* ===== Rapport imprimé ===== */
+#rapport{display:none}
+@media print{
+  body.imprRapport > :not(#rapport){display:none!important}
+  body.imprRapport #rapport{display:block}
+  @page{size:A4;margin:9mm 10mm}
+  #rapport{color:#111827;font:9.5pt/1.35 "Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+  .rp-page{break-after:page;position:relative;min-height:270mm;display:flex;flex-direction:column;gap:3.2mm}
+  .rp-page:last-child{break-after:auto}
+  .rp-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111827;padding-bottom:2.5mm}
+  .rp-head h1{margin:0;font-size:27pt;line-height:1;font-weight:800;letter-spacing:-.5px}
+  .rp-k{font-size:8pt;color:#5b6573;font-weight:600;letter-spacing:.3px}
+  .rp-meta{text-align:right;display:flex;flex-direction:column;gap:.6mm}.rp-meta b{font-size:12pt}.rp-meta span{font-size:8.5pt;color:#5b6573}
+  .rp-verdict{border-left:5px solid #111827;background:#f3f5f8;padding:2.6mm 4mm;display:flex;flex-direction:column;gap:.8mm}
+  .rp-verdict b{font-size:14pt;line-height:1.15}.rp-verdict span{font-size:9pt;color:#374151}
+  .rp-vitesse{border-color:#0e7490}.rp-force{border-color:#c2410c}.rp-ok{border-color:#15803d}
+  .rp-hero{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}
+  .rp-hero > div{border-top:4px solid var(--c);padding-top:1.8mm}
+  .rp-hero b{display:block;font-size:30pt;line-height:1;font-weight:800;letter-spacing:-1px;color:var(--c)}
+  .rp-hero b small{font-size:10pt;font-weight:600;color:#5b6573;margin-left:1.2mm;letter-spacing:0}
+  .rp-hero em{font-style:normal;font-weight:700;font-size:9pt}.rp-hero p{margin:.8mm 0 0;font-size:8pt;color:#5b6573}
+  em.up{color:#15803d}em.down{color:#b91c1c}em.eq{color:#5b6573}
+  .rp-cols{display:grid;grid-template-columns:1.45fr 1fr;gap:3.5mm}
+  .rp-box{border:1px solid #d9dee5;border-radius:2.5mm;padding:2.6mm 3.2mm;break-inside:avoid}
+  .rp-box h2{margin:0 0 1.5mm;font-size:10.5pt;font-weight:800}
+  .rp-svg{width:100%;height:auto;display:block}
+  .rp-leg{font-size:7.5pt;color:#5b6573;display:flex;flex-wrap:wrap;gap:1mm 3mm;align-items:center;margin-top:1mm}
+  .rp-leg i{display:inline-block;width:6mm;height:2.2px;vertical-align:middle;margin-right:1mm}
+  .rp-note{font-size:7.5pt;color:#5b6573;margin:0 0 1mm}
+  .rp-ind{margin-top:1.4mm}.rp-ind-t{display:flex;align-items:baseline;gap:2mm;font-size:8.5pt}.rp-ind-t span{font-weight:800}.rp-ind-t em{margin-left:auto;font-style:normal;color:#5b6573;font-size:7.5pt}
+  .rp-ind small{display:block;font-size:7pt;color:#5b6573;margin-top:-.6mm}
+  .rp-bar{width:100%;height:auto;display:block}
+  .rp-strip{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid #d9dee5;border-bottom:1px solid #d9dee5}
+  .rp-strip div{padding:1.8mm 2mm;border-right:1px solid #d9dee5}.rp-strip div:last-child{border-right:0}
+  .rp-strip span,.rp-kv span{display:block;font-size:7pt;color:#5b6573}.rp-strip b{font-size:9.5pt}
+  .rp-kv{display:grid;grid-template-columns:1fr 1fr;gap:2.4mm 3mm}.rp-kv b{font-size:13pt;font-weight:800}
+  .rp-tab{width:100%;border-collapse:collapse}.rp-tab th,.rp-tab td{padding:1.4mm 2mm;border-bottom:1px solid #d9dee5;text-align:right;font-size:9pt}
+  .rp-tab th{font-size:7.5pt;color:#5b6573;font-weight:600;background:#f3f5f8}.rp-tab th:first-child,.rp-tab td:first-child{text-align:left}
+  .rp-minis{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}.rp-mini > div{display:flex;justify-content:space-between;font-size:8.5pt}.rp-mini span{font-weight:800}
+  .rp-piste{border-left:3px solid #0e7490;padding:.6mm 0 .6mm 3mm;margin-top:2mm;font-size:8.5pt}.rp-piste.prio{border-left-color:#c2410c}
+  .rp-piste h3{margin:0;font-size:9.5pt}.rp-piste p{margin:.5mm 0}.rp-piste ul{margin:.5mm 0 0;padding-left:4.5mm}.rp-piste li{margin:.2mm 0}
+  .rp-notes i{display:block;border-bottom:1px solid #d9dee5;height:7.5mm}
+  .rp-foot{margin-top:auto;display:flex;justify-content:space-between;gap:4mm;font-size:7pt;color:#5b6573;border-top:1px solid #d9dee5;padding-top:1.5mm}
+}
 </style>
 </head>
 <body>
@@ -165,6 +233,7 @@ details summary{cursor:pointer;color:var(--ink)}
   </div>
 </section>
 </main>
+<div id="rapport"></div>
 
 <script>
 {
@@ -331,7 +400,8 @@ function rendre() {
   $('info').textContent = T.length + ' test' + (T.length > 1 ? 's' : '') + ' · ' + (t.poids ? t.poids + ' kg' : 'poids manquant') + ' · ' + (t.taille ? (t.taille / 100).toFixed(2).replace('.', ',') + ' m' : 'taille manquante') +
     (la ? ' · ' + la.zone + ' m lancé : ' + fmt(la.vMoy, 2) + ' m/s le ' + dFR(la.date) + (La.length > 1 ? ' (' + (la.vMoy >= La[La.length - 2].vMoy ? '+' : '−') + fmt(Math.abs(la.vMoy - La[La.length - 2].vMoy), 2) + ')' : '') : '');
   rProfil(t, prev); rEvo(T); rPistes(t, prev, T);
-  $('printHead').innerHTML = '<h1 style="margin:0;font-size:22px">' + esc(t.nom) + ' · profil force-vitesse</h1><div style="color:#8b98a8">Test du ' + dFR(t.date) + ' · optimal calculé pour ' + $('dist').value + ' m · ACLAM, Pôle Espoir Chartres</div>';
+  $('printHead').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px"><h1 style="margin:0">Rapport force-vitesse · ' + esc(t.nom) + '</h1><b style="font-size:10pt;color:#4b5563">ACLAM · Pôle Espoir Chartres</b></div>' +
+    '<div>Test du ' + dFR(t.date) + ' · ' + (t.poids ? t.poids + ' kg · ' : '') + (t.taille ? (t.taille / 100).toFixed(2).replace('.', ',') + ' m · ' : '') + 'méthode Samozino, Morin et al. (2016) · optimal calculé pour ' + $('dist').value + ' m · édité le ' + new Date().toLocaleDateString('fr-FR') + ' par Cédric Chorvot</div>';
 }
 
 /* ================= Profil ================= */
@@ -598,6 +668,100 @@ window.addEventListener('message', e => {
 $('bSync').onclick = e => { e.preventDefault(); $('syncMsg').textContent = 'Mise à jour des plans en cours…';
   api({ op: 'sync' }).then(d => { $('syncMsg').innerHTML = (d.detail || []).map(esc).join('<br>') || 'Rien à mettre à jour.'; }).catch(er => { if (er.message !== 'SESSION') $('syncMsg').innerHTML = '<span class="warn" style="display:block">' + esc(er.message) + '</span>'; }); };
 
+
+/* ================= RAPPORT IMPRIMÉ « labo » : 2 pages A4, fond blanc, construit à part du tableau de bord ================= */
+const RC = { ink: '#111827', soft: '#5b6573', line: '#d9dee5', fond: '#f3f5f8', force: '#c2410c', vit: '#0e7490', puis: '#a16207', eff: '#15803d', rouge: '#b91c1c' };
+function rpBarre(nom, val, unite, mn, mx, prevV, pc, coul, dec, note) {
+  const W = 300, H = 34, x = v => 8 + (Math.min(mx, Math.max(mn, v)) - mn) / (mx - mn) * (W - 16);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="rp-bar"><rect x="8" y="14" width="' + (W - 16) + '" height="6" rx="3" fill="' + RC.fond + '"/>' +
+    '<rect x="8" y="14" width="' + (x(val) - 8) + '" height="6" rx="3" fill="' + coul + '" opacity=".25"/>';
+  [mn, (mn + mx) / 2, mx].forEach(v => s += '<text x="' + x(v) + '" y="32" font-size="7.5" fill="' + RC.soft + '" text-anchor="middle">' + fmt(v, dec) + '</text>');
+  if (prevV != null && isFinite(prevV)) s += '<circle cx="' + x(prevV) + '" cy="17" r="4.2" fill="#fff" stroke="' + RC.soft + '" stroke-width="1.4"/>';
+  s += '<circle cx="' + x(val) + '" cy="17" r="5.5" fill="' + coul + '" stroke="#fff" stroke-width="1.5"/></svg>';
+  return '<div class="rp-ind"><div class="rp-ind-t"><b>' + nom + '</b><span>' + fmt(val, dec) + ' ' + unite + '</span>' + (pc != null ? '<em>rang ' + pc + '/100 du groupe</em>' : '') + '</div>' + s + (note ? '<small>' + note + '</small>' : '') + '</div>';
+}
+function rpFV(r, o, q) {
+  const W = 460, H = 250, L = 34, R = 36, T = 14, B = 26, fmax = Math.max(12, Math.ceil(Math.max(r.F0, o ? o.F0o : 0, q ? q.F0 : 0) + 1)), vmax = Math.max(12, Math.ceil(Math.max(r.V0, o ? o.V0o : 0, q ? q.V0 : 0) + 1)), pmax = Math.max(30, Math.ceil(r.Pmax / 5) * 5 + 5);
+  const X = v => L + v / vmax * (W - L - R), Y = f => T + (1 - f / fmax) * (H - T - B), YP = p => T + (1 - p / pmax) * (H - T - B);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="rp-svg">';
+  for (let f = 0; f <= fmax; f += 2) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(f) + '" y2="' + Y(f) + '" stroke="' + RC.line + '" stroke-width=".6"/><text x="' + (L - 5) + '" y="' + (Y(f) + 3) + '" font-size="8.5" fill="' + RC.soft + '" text-anchor="end">' + f + '</text>';
+  for (let v = 0; v <= vmax; v += 2) s += '<text x="' + X(v) + '" y="' + (H - B + 13) + '" font-size="8.5" fill="' + RC.soft + '" text-anchor="middle">' + v + '</text>';
+  for (let p = 0; p <= pmax; p += 10) s += '<text x="' + (W - R + 5) + '" y="' + (YP(p) + 3) + '" font-size="8.5" fill="' + RC.puis + '">' + p + '</text>';
+  s += '<text x="' + L + '" y="9" font-size="8.5" fill="' + RC.soft + '">Force (N/kg)</text><text x="' + (W - R + 34) + '" y="9" font-size="8.5" fill="' + RC.puis + '" text-anchor="end">Puissance (W/kg)</text><text x="' + (W - R) + '" y="' + (H - 1) + '" font-size="8.5" fill="' + RC.soft + '" text-anchor="end">Vitesse (m/s)</text>';
+  let pp = ''; for (let v = 0; v <= r.V0; v += r.V0 / 60) pp += (pp ? 'L' : 'M') + X(v).toFixed(1) + ' ' + YP(r.F0 * v * (1 - v / r.V0)).toFixed(1);
+  s += '<path d="' + pp + '" fill="none" stroke="' + RC.puis + '" stroke-width="1.6"/>';
+  const vo = r.V0 / 2; s += '<circle cx="' + X(vo) + '" cy="' + YP(r.Pmax) + '" r="3.5" fill="' + RC.puis + '"/><text x="' + X(vo) + '" y="' + (YP(r.Pmax) - 7) + '" font-size="9" font-weight="700" fill="' + RC.puis + '" text-anchor="middle">Pmax ' + fmt(r.Pmax, 1) + '</text>';
+  if (q && q.F0) s += '<line x1="' + X(0) + '" y1="' + Y(q.F0) + '" x2="' + X(q.V0) + '" y2="' + Y(0) + '" stroke="' + RC.soft + '" stroke-width="1.3" stroke-dasharray="2 3"/>';
+  if (o) s += '<line x1="' + X(0) + '" y1="' + Y(o.F0o) + '" x2="' + X(o.V0o) + '" y2="' + Y(0) + '" stroke="' + RC.vit + '" stroke-width="2" stroke-dasharray="7 4"/>';
+  s += '<line x1="' + X(0) + '" y1="' + Y(r.F0) + '" x2="' + X(r.V0) + '" y2="' + Y(0) + '" stroke="' + RC.force + '" stroke-width="3.2"/>';
+  s += '<circle cx="' + X(0) + '" cy="' + Y(r.F0) + '" r="4.5" fill="' + RC.force + '"/><text x="' + (X(0) + 8) + '" y="' + (Y(r.F0) - 5) + '" font-size="10.5" font-weight="800" fill="' + RC.force + '">F0 ' + fmt(r.F0) + '</text>';
+  s += '<circle cx="' + X(r.V0) + '" cy="' + Y(0) + '" r="4.5" fill="' + RC.force + '"/><text x="' + X(r.V0) + '" y="' + (Y(0) - 8) + '" font-size="10.5" font-weight="800" fill="' + RC.force + '" text-anchor="middle">V0 ' + fmt(r.V0) + '</text>';
+  return s + '</svg><div class="rp-leg"><i style="background:' + RC.force + '"></i>profil du jour <i style="background:' + RC.vit + ';height:2px;border-top:2px dashed ' + RC.vit + ';background:none"></i>profil optimal ' + $('dist').value + ' m' + (q && q.F0 ? ' <i style="border-top:2px dotted ' + RC.soft + ';background:none"></i>test précédent' : '') + ' <i style="background:' + RC.puis + '"></i>puissance</div>';
+}
+function rpVT(t) {
+  const r = t.pr, p = r.p, W = 460, H = 210, L = 28, R = 10, Tt = 12, B = 24, tm = Math.max(5, Math.ceil(tempsA(p, 30) + 0.3)), vmx = Math.ceil(p.v + 1);
+  const X = s => L + s / tm * (W - L - R), Y = v => Tt + (1 - v / vmx) * (H - Tt - B);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="rp-svg">';
+  for (let v = 0; v <= vmx; v += 2) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + RC.line + '" stroke-width=".6"/><text x="' + (L - 5) + '" y="' + (Y(v) + 3) + '" font-size="8.5" fill="' + RC.soft + '" text-anchor="end">' + v + '</text>';
+  for (let k = 0; k <= tm; k++) s += '<text x="' + X(k) + '" y="' + (H - B + 13) + '" font-size="8.5" fill="' + RC.soft + '" text-anchor="middle">' + k + ' s</text>';
+  s += '<text x="' + L + '" y="8" font-size="8.5" fill="' + RC.soft + '">Vitesse (m/s)</text>';
+  const t95 = -p.tau * Math.log(0.05) - (p.corr || 0); if (t95 < tm) s += '<line x1="' + X(t95) + '" x2="' + X(t95) + '" y1="' + Y(0) + '" y2="' + Y(p.v) + '" stroke="' + RC.eff + '" stroke-dasharray="3 3"/><text x="' + (X(t95) + 4) + '" y="' + (Y(p.v * 0.95) + 14) + '" font-size="8.5" fill="' + RC.eff + '">95 % de Vmax : ' + fmt(t95, 2) + ' s · ' + fmt(xm(t95 + (p.corr || 0), p), 1) + ' m</text>';
+  s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(p.v) + '" y2="' + Y(p.v) + '" stroke="' + RC.force + '" stroke-dasharray="2 3" stroke-width=".8"/><text x="' + (W - R) + '" y="' + (Y(p.v) - 4) + '" font-size="9" fill="' + RC.force + '" text-anchor="end" font-weight="700">Vmax ' + fmt(p.v, 2) + ' m/s</text>';
+  let d = ''; for (let a = 0; a <= tm; a += 0.03) { const v = p.v * (1 - Math.exp(-(a + (p.corr || 0)) / p.tau)); d += (d ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(Math.max(0, v)).toFixed(1); }
+  s += '<path d="' + d + '" fill="none" stroke="' + RC.force + '" stroke-width="2.6"/>';
+  let t0 = 0, x0 = 0; D5.forEach((dd, i) => { const tt = t.splits[i]; if (!(tt > 0)) return; const v = (dd - x0) / (tt - t0);
+    s += '<rect x="' + X(t0) + '" y="' + Y(v) + '" width="' + (X(tt) - X(t0)) + '" height="' + (Y(0) - Y(v)) + '" fill="' + RC.vit + '" opacity=".10"/><line x1="' + X(t0) + '" x2="' + X(tt) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + RC.vit + '" stroke-width="2"/>' +
+      '<text x="' + X(tt) + '" y="' + (Y(0) - 4) + '" font-size="7.5" fill="' + RC.vit + '" text-anchor="end">' + dd + ' m</text>'; t0 = tt; x0 = dd; });
+  return s + '</svg><div class="rp-leg"><i style="background:' + RC.force + '"></i>modèle de Samozino <i style="background:' + RC.vit + '"></i>vitesse moyenne mesurée entre deux passages</div>';
+}
+function rpMini(T, f, nom, dec, bas) {
+  const P = T.filter(x => x.pr && x.pr.F0 && x.meilleur).map(x => [x, f(x)]).filter(x => x[1] != null && isFinite(x[1])); if (P.length < 2) return '';
+  const W = 210, H = 70, L = 6, R = 6, vs = P.map(x => x[1]), mn = Math.min(...vs), mx = Math.max(...vs), pad = (mx - mn) * 0.25 || Math.abs(mx) * 0.03 || 1;
+  const X = i => L + i / (P.length - 1) * (W - L - R), Y = v => 10 + (1 - (v - mn + pad) / (mx - mn + 2 * pad)) * (H - 22);
+  const dd = P[P.length - 1][1] - P[0][1], bien = bas ? dd < 0 : dd > 0;
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="rp-svg"><path d="' + P.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x[1]).toFixed(1)).join('') + '" fill="none" stroke="' + RC.ink + '" stroke-width="1.6"/>';
+  P.forEach((x, i) => s += '<circle cx="' + X(i) + '" cy="' + Y(x[1]) + '" r="' + (i === P.length - 1 ? 3.6 : 2.4) + '" fill="' + (i === P.length - 1 ? (bien ? RC.eff : RC.rouge) : RC.ink) + '"/>');
+  s += '<text x="' + L + '" y="' + (H - 2) + '" font-size="8" fill="' + RC.soft + '">' + dFR(P[0][0].date) + '</text><text x="' + (W - R) + '" y="' + (H - 2) + '" font-size="8" fill="' + RC.soft + '" text-anchor="end">' + dFR(P[P.length - 1][0].date) + '</text></svg>';
+  return '<div class="rp-mini"><div><b>' + nom + '</b><span style="color:' + (bien ? RC.eff : RC.rouge) + '">' + (dd > 0 ? '+' : '−') + fmt(Math.abs(dd), dec) + '</span></div>' + s + '</div>';
+}
+function rapport() {
+  const C = ST.cur; if (!C || !C.t || !C.t.pr) return false; const t = C.t, r = t.pr, p = r.p, q = C.prev && C.prev.pr && C.prev.pr.F0 ? C.prev.pr : null, d = +$('dist').value;
+  if (!r.F0) { $('rapport').innerHTML = '<div class="rp-page"><h1>' + esc(t.nom) + '</h1><p>Il faut la masse et la taille pour éditer le rapport.</p></div>'; return true; }
+  const o = optimal(r, d), cat = categorie(o, d), se = incertitude(t) || {}, lec = lecture(t), pc = k => (lec.lignes.find(l => l.k === k) || {}).pc;
+  const ev = (a, b, n, bas) => b == null ? '' : (() => { const x = a - b; if (Math.abs(x) < Math.pow(10, -n) / 2) return '<em class="eq">= </em>'; const bien = bas ? x < 0 : x > 0; return '<em class="' + (bien ? 'up' : 'down') + '">' + (x > 0 ? '▲ +' : '▼ −') + fmt(Math.abs(x), n) + '</em>'; })();
+  const meth = /piquets/.test(t.rem) ? 'vidéo, méthode piquets' : t.dep === 'mvt' ? (t.valide ? 'vidéo validée image par image' : 'vidéo') : t.dep === 'chr' ? 'chrono manuel' : 'cellules';
+  const tete = (n, titre) => '<header class="rp-head"><div><span class="rp-k">Rapport force-vitesse · ' + n + '/2</span><h1>' + esc(t.nom) + '</h1></div><div class="rp-meta"><b>' + titre + '</b><span>Test du ' + new Date(t.date + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span><span>' + (t.poids ? fmt(t.poids, 1) + ' kg · ' : '') + (t.taille ? fmt(t.taille / 100, 2) + ' m · ' : '') + meth + '</span></div></header>';
+  const pied = '<footer class="rp-foot"><span>ACLAM · Pôle Espoir Territorial de Chartres · Cédric Chorvot</span><span>Méthode Samozino, Morin et al. (2016) · profil optimal Samozino et al. (2022) · édité le ' + new Date().toLocaleDateString('fr-FR') + '</span></footer>';
+  const hero = [['F0', fmt(r.F0), 'N/kg', 'force horizontale à basse vitesse', ev(r.F0, q && q.F0, 2), se.F0, RC.force], ['V0', fmt(r.V0), 'm/s', 'vitesse théorique maximale', ev(r.V0, q && q.V0, 2), se.V0, RC.vit],
+    ['Pmax', fmt(r.Pmax, 1), 'W/kg', 'puissance horizontale maximale', ev(r.Pmax, q && q.Pmax, 1), se.Pmax, RC.puis], ['30 m', fmt(t.splits[5] > 0 ? t.splits[5] : r.t30, 2), 's', 'départ au premier mouvement', ev(t.splits[5] || r.t30, C.prev && (C.prev.splits[5] || (C.prev.pr || {}).t30), 2, true), se.t30, RC.ink]];
+  const verdictTitre = cat[3] === 'ok' ? 'Profil équilibré pour ' + d + ' m : tout passe par la puissance' : cat[3] === 'force' ? 'Profil orienté vitesse : il lui manque de la force au départ' : 'Profil orienté force : il lui manque de la vitesse';
+  const verdictTxt = 'Pente force-vitesse à ' + fmt(o.FVimb, 0) + ' % de l\'optimal pour ' + d + ' m. ' + (cat[3] === 'ok' ? '' : 'Corriger le profil à puissance égale ferait gagner ' + fmt(o.gainProfil * 100, 0) + ' centième' + (o.gainProfil * 100 >= 1.5 ? 's' : '') + ' ; ') + '+5 % de Pmax ferait gagner ' + fmt(o.gainP5 * 100, 0) + ' centièmes.';
+  let prv = 0, pxv = 0;
+  const lignes = D5.map((dd, i) => { const tt = t.splits[i]; if (!(tt > 0)) return ''; const part = tt - prv, v = (dd - pxv) / part, tm = tempsA(p, dd) - (p.corr || 0); prv = tt; pxv = dd;
+    return '<tr><td>' + dd + ' m</td><td><b>' + fmt(tt, 2) + '</b></td><td>' + fmt(part, 2) + '</td><td>' + fmt(v, 2) + '</td><td>' + fmt(v * 3.6, 1) + '</td><td>' + fmt(v / p.v * 100, 0) + ' %</td><td>' + (tt - tm >= 0 ? '+' : '−') + fmt(Math.abs(tt - tm) * 100, 0) + ' cs</td></tr>'; }).join('');
+  let h = '<section class="rp-page">' + tete(1, 'Le profil') +
+    '<div class="rp-verdict rp-' + cat[3] + '"><b>' + verdictTitre + '</b><span>' + verdictTxt + '</span></div>' +
+    '<div class="rp-hero">' + hero.map(([k, v, u, quoi, e, sd, c]) => '<div style="--c:' + c + '"><span class="rp-k">' + k + '</span><b>' + v + '<small>' + u + '</small></b>' + e + '<p>' + quoi + (sd ? ' · ± ' + fmt(sd, k === 'Pmax' ? 1 : 2) : '') + '</p></div>').join('') + '</div>' +
+    '<div class="rp-cols"><div class="rp-box rp-big"><h2>Profil force-vitesse et puissance</h2>' + rpFV(r, o, q) + '</div>' +
+    '<div class="rp-box"><h2>Où il se situe</h2><p class="rp-note">Échelle : plages de Morin et Samozino, de la personne active à l\'élite. ● aujourd\'hui ○ test précédent.</p>' +
+      rpBarre('F0', r.F0, 'N/kg', 3, 12, q && q.F0, pc('F0'), RC.force, 1) + rpBarre('V0', r.V0, 'm/s', 5, 12, q && q.V0, pc('V0'), RC.vit, 1) +
+      rpBarre('Pmax', r.Pmax, 'W/kg', 6, 30, q && q.Pmax, pc('Pmax'), RC.puis, 0) + rpBarre('RF peak', r.RFmax * 100, '%', 20, 60, q && q.RFmax * 100, pc('RFmax'), RC.eff, 0) +
+      rpBarre('RF moyen 0-10 m', r.RF10 * 100, '%', 20, 50, q && q.RF10 * 100, null, RC.eff, 0) + rpBarre('DRF', r.DRF * 100, '% par m/s', -10, -4, q && q.DRF * 100, pc('DRF'), RC.eff, 0, 'moins négatif = garde mieux l\'orientation de la force en vitesse') +
+    '</div></div>' +
+    '<div class="rp-strip">' + [['F0 absolue', fmt(r.F0abs, 0) + ' N'], ['Pmax absolue', fmt(r.Pabs, 0) + ' W'], ['Pente F-V', fmt(r.Sfv, 2) + ' N/kg par m/s'], ['Vopt', fmt(r.Vopt, 2) + ' m/s'], ['Optimal ' + d + ' m', 'F0 ' + fmt(o.F0o, 1) + ' · V0 ' + fmt(o.V0o, 1)], ['Écart au modèle', fmt(p.rmse * 100, 1) + ' cm']].map(([a, b]) => '<div><span>' + a + '</span><b>' + b + '</b></div>').join('') + '</div>' +
+    '<div class="rp-box"><h2>Temps de passage</h2><table class="rp-tab"><tr><th>Passage</th><th>Temps (s)</th><th>Partiel (s)</th><th>Vitesse (m/s)</th><th>km/h</th><th>% Vmax</th><th>Écart au modèle</th></tr>' + lignes + '</table></div>' +
+    pied + '</section>';
+  const minis = [rpMini(C.T, x => x.pr.F0, 'F0 (N/kg)', 2), rpMini(C.T, x => x.pr.V0, 'V0 (m/s)', 2), rpMini(C.T, x => x.pr.Pmax, 'Pmax (W/kg)', 1), rpMini(C.T, x => x.splits[5] || x.pr.t30, '30 m (s)', 2, true)].join('');
+  const tmp = document.createElement('div'); tmp.innerHTML = $('pPistes').innerHTML; const pistes = [...tmp.querySelectorAll('.piste')].slice(0, 3).map(x => '<div class="rp-piste' + (x.classList.contains('prio') ? ' prio' : '') + '">' + x.innerHTML + '</div>').join('');
+  h += '<section class="rp-page">' + tete(2, 'La course et le plan') +
+    '<div class="rp-cols"><div class="rp-box rp-big"><h2>Vitesse au fil du sprint</h2>' + rpVT(t) + '</div>' +
+    '<div class="rp-box"><h2>Accélération</h2><div class="rp-kv">' + [['Vmax', fmt(p.v, 2) + ' m/s'], ['', fmt(p.v * 3.6, 1) + ' km/h'], ['τ', fmt(p.tau, 3) + ' s'], ['Accélération initiale', fmt(p.v / p.tau, 1) + ' m/s²'], ['95 % de Vmax', fmt(-p.tau * Math.log(0.05) - (p.corr || 0), 2) + ' s'], ['Temps modèle 30 m', fmt(r.t30, 3) + ' s']].map(([a, b]) => '<div><span>' + a + '</span><b>' + b + '</b></div>').join('') + '</div></div></div>' +
+    (minis ? '<div class="rp-box"><h2>Évolution (meilleur essai de chaque séance)</h2><div class="rp-minis">' + minis + '</div></div>' : '') +
+    '<div class="rp-cols"><div class="rp-box rp-big"><h2>Pistes d\'entraînement</h2>' + (pistes || '<p class="rp-note">Pas de piste prioritaire.</p>') + '</div>' +
+    '<div class="rp-box rp-notes"><h2>Notes du coach</h2>' + '<i></i>'.repeat(13) + '</div></div>' + pied + '</section>';
+  $('rapport').innerHTML = h; return true;
+}
+
 /* ================= Navigation, connexion, impression ================= */
 function onglet(n) {
   if (n === 'saisie' && !$('fVid').dataset.m && $('mSaisie').hidden !== false) { let m = 'piquets'; try { m = localStorage.getItem('fv_mode') || m; } catch (e) {} mode(m); }
@@ -607,7 +771,8 @@ function onglet(n) {
 document.querySelectorAll('.tabs [data-t]').forEach(b => b.onclick = () => onglet(b.dataset.t));
 $('ath').onchange = majAth;
 $('sNom').addEventListener('change', () => { const a = ST.athletes.find(x => x.nom.toLowerCase() === $('sNom').value.trim().toLowerCase()); if (a) { if (a.poids && !$('sPoids').value) $('sPoids').value = String(a.poids).replace('.', ','); if (a.taille && !$('sTaille').value) $('sTaille').value = (a.taille / 100).toFixed(2).replace('.', ','); } }); $('test').onchange = rendre; $('dist').onchange = rendre;
-$('bPdf').onclick = () => { const c = document.querySelector('.tabs [aria-selected=true]').dataset.t; window.print(); onglet(c); };
+$('bPdf').onclick = () => { if (!rapport()) return; document.body.classList.add('imprRapport'); window.print(); };
+window.addEventListener('afterprint', () => document.body.classList.remove('imprRapport'));
 function montrerLogin(m) {
   $('login').hidden = false; $('choix').hidden = true; ['pProfil', 'pEvo', 'pPistes', 'pSaisie'].forEach(id => $(id).hidden = true);
   if (!FV_API_URL) { $('urlBox').hidden = false; $('curl').value = apiUrl(); if (!apiUrl()) $('urlBox').open = true; }
