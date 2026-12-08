@@ -221,7 +221,7 @@ textarea{width:100%;min-height:120px;margin-top:8px;font:13px/1.4 ui-monospace,m
 </main>
 
 <script>
-{
+(function () {   // fonction et non simple bloc { } : le Safari des iPad anciens perd les variables du bloc
 const $ = id => document.getElementById(id);
 const vid = $('vid'), cv = $('cv'), ctx = cv.getContext('2d', { willReadFrequently: true });
 const WW = 360;                                    // largeur de travail pour le suivi (vitesse sur téléphone)
@@ -734,7 +734,7 @@ function calculer(tSig, tMan) {
 /* Profil force-vitesse (méthode Samozino et al. 2016, aérodynamique incluse) */
 function profilFV(p) {
   const m = num('masse'), h = num('taille'); if (!m || !h) return null;
-  const T = num('temp') ?? 18, rho = 1.293 * (760 / 760) * (273 / (273 + T)), Af = 0.2025 * Math.pow(h, 0.725) * Math.pow(m, 0.425) * 0.266, k = 0.5 * rho * Af * 0.9, g = 9.81;
+  const T = (num('temp') == null ? 18 : num('temp')), rho = 1.293 * (760 / 760) * (273 / (273 + T)), Af = 0.2025 * Math.pow(h, 0.725) * Math.pow(m, 0.425) * 0.266, k = 0.5 * rho * Af * 0.9, g = 9.81;
   const F = [], V = [], RF = [], VR = []; let rfS = 0, rfN = 0;
   for (let s = 0.01; s < 6 * p.tau; s += 0.01) { const v = p.v * (1 - Math.exp(-s / p.tau)), a = p.v / p.tau * Math.exp(-s / p.tau), fh = m * a + k * v * v;
     F.push(fh); V.push(v); if (s >= 0.3) { RF.push(fh / Math.hypot(fh, m * g)); VR.push(v); }
@@ -1138,7 +1138,7 @@ try { const q = new URLSearchParams(location.search).get('nom'); if (q) { $('nom
 $('dTest').value = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 majLogin(); chargerListe();
 window.__S = S; window.__VAL = () => VAL;
-}
+})();
 </script>
 </body>
 </html>
