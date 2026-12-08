@@ -238,12 +238,16 @@ details summary{cursor:pointer;color:var(--ink)}
 </main>
 <div id="rapport"></div>
 
+<script>window.addEventListener('error', e => { const b = document.getElementById('errJS') || document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'errJS' }), document.body.firstChild);
+  b.style.cssText = 'margin:12px;padding:12px;border-radius:10px;background:#3a1218;color:#ffb4b4;font:14px system-ui'; b.textContent = 'Erreur de l\'appli sur ce navigateur : ' + (e.message || e) + (e.lineno ? ' (ligne ' + e.lineno + ')' : '') + '. Envoie une capture de ce message.'; });
+</script>
 <script>
 {
 const $ = id => document.getElementById(id);
 // Adresse du script de l'appli (classeur « Profils force-vitesse », à part de tout le reste). Vide : la page la demande une fois.
 const FV_API_URL = '';
 const apiUrl = () => FV_API_URL || (() => { try { return localStorage.getItem('fv_api') || ''; } catch (e) { return ''; } })();
+try { if (/[?&]reset\b/.test(location.search)) ['fv_token', 'fv_api', 'fv_email', 'fv_mode'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
 const D5 = [5, 10, 15, 20, 25, 30];
 const fmt = (x, d = 2) => x == null || !isFinite(x) ? '–' : Number(x).toFixed(d).replace('.', ',');
 const num = v => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(x) ? x : null; };
@@ -336,14 +340,17 @@ function optimal(r, d) {               // même Pmax, pente F-v qui donne le mei
 /* ================= Données ================= */
 function api(payload) {
   if (!apiUrl()) { montrerLogin('Règle d\'abord l\'adresse du script (une seule fois).'); return Promise.reject(new Error('SESSION')); }
-  return fetch(apiUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', redirect: 'follow',
+  const req = fetch(apiUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', redirect: 'follow',
     body: JSON.stringify(Object.assign({ token: tok() }, payload)) })
-    .then(r => r.json(), () => { throw new Error('Pas de connexion avec le classeur : hors ligne, adresse du script fausse, ou page ouverte ailleurs que sur ta page GitHub.'); })
+    .then(r => r.text(), () => { throw new Error('Pas de connexion avec le classeur : hors ligne, adresse du script fausse, ou page ouverte ailleurs que sur ta page GitHub.'); })
+    .then(t => { try { return JSON.parse(t); } catch (e) { throw new Error('Le script Google ne répond pas comme prévu : l\'adresse enregistrée sur cet appareil est sans doute une ancienne. Colle la bonne (Apps Script › Déployer › Gérer les déploiements, elle finit par /exec ; accès « Tout le monde »).'); } });
+  const delai = new Promise((_, non) => setTimeout(() => non(new Error('Le script Google ne répond pas (30 s). Vérifie la connexion internet et l\'adresse du script.')), 30000));
+  return Promise.race([req, delai])
     .then(res => { if (res.ok) return res.data; if (res.error === 'SESSION') { tok(null); montrerLogin('Session terminée : retape ton code.'); throw new Error('SESSION'); } throw new Error(res.error); });
 }
 const depCode = s => /premier mouvement/.test(s) ? 'mvt' : /signal sonore/.test(s) ? 'mvt' : /main/.test(s) ? 'mvt' : /chrono/.test(s) ? 'chr' : 'cel';
 function charger() {
-  $('info').textContent = 'Chargement des tests…';
+  $('info').textContent = 'Chargement des tests…'; $('choix').hidden = false;
   return api({ op: 'liste' }).then(d => {
     ST.url = d.url; ST.lances = d.lances || []; ST.foulees = d.foulees || [];
     ST.tests = (d.tests || []).map(t => Object.assign(t, { dep: depCode(t.depart), valide: t.valide || /validée image par image/.test(t.rem || '') })).filter(t => t.splits.filter(x => x > 0).length >= 3);
@@ -356,7 +363,9 @@ function charger() {
     $('ath').innerHTML = noms.length ? noms.map(n => '<option>' + esc(n) + '</option>').join('') : '<option value="">Aucun test enregistré</option>';
     if (garde && noms.includes(garde)) $('ath').value = garde;
     $('choix').hidden = false; majAth();
-  }).catch(e => { if (e.message !== 'SESSION') $('info').innerHTML = '<span class="warn" style="display:block">' + esc(e.message) + '</span>'; });
+  }).catch(e => { if (e.message === 'SESSION') return;
+    if (!ST.tests.length) { montrerLogin(e.message); if (!FV_API_URL) $('urlBox').open = true; }      // erreur au démarrage : visible, avec l'adresse à corriger
+    else $('info').innerHTML = '<span class="warn" style="display:block">' + esc(e.message) + '</span>'; });
 }
 function testsDe(nom) {
   const T = ST.tests.filter(t => t.nom === nom).sort((a, b) => a.date < b.date ? -1 : 1);
