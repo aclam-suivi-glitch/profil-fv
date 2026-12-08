@@ -166,6 +166,11 @@ details summary{cursor:pointer;color:var(--ink)}
 </header>
 <main class="wrap">
 
+<div id="demarrage" class="card" style="max-width:520px;margin:28px auto 0;font-size:15px;line-height:1.45">
+  <b>Ouverture de l'appli…</b>
+  <p class="note">Si ce message reste affiché, le navigateur n'exécute pas l'appli. Vérifie : Réglages › Safari › Avancé › <b>JavaScript activé</b> ; pas de bloqueur de contenu sur ce site ; puis recharge la page.</p>
+  <noscript><p style="color:#ffb4b4"><b>JavaScript est désactivé dans ce navigateur</b> : Réglages › Safari › Avancé › JavaScript.</p></noscript>
+</div>
 <section class="card" id="login" hidden style="max-width:460px;margin:28px auto 0">
   <div style="display:flex;align-items:center;gap:12px"><div class="logo" style="display:grid;place-items:center;width:46px;height:46px;border-radius:12px;border:1.5px solid var(--cyan);color:var(--cyan);font:700 15px/1 ui-monospace,Menlo,monospace">F·V</div>
     <div><h2 style="margin:0">Connexion</h2><p class="note" style="margin:0">Ton adresse mail et ton code, comme l'appli de suivi.</p></div></div>
@@ -242,8 +247,9 @@ details summary{cursor:pointer;color:var(--ink)}
   b.style.cssText = 'margin:12px;padding:12px;border-radius:10px;background:#3a1218;color:#ffb4b4;font:14px system-ui'; b.textContent = 'Erreur de l\'appli sur ce navigateur : ' + (e.message || e) + (e.lineno ? ' (ligne ' + e.lineno + ')' : '') + '. Envoie une capture de ce message.'; });
 </script>
 <script>
-{
+(function () {   // fonction et non simple bloc { } : le Safari des iPad anciens perd les variables du bloc
 const $ = id => document.getElementById(id);
+try { $('demarrage').remove(); } catch (e) {}
 // Adresse du script de l'appli (classeur « Profils force-vitesse », à part de tout le reste). Vide : la page la demande une fois.
 const FV_API_URL = '';
 const apiUrl = () => FV_API_URL || (() => { try { return localStorage.getItem('fv_api') || ''; } catch (e) { return ''; } })();
@@ -892,7 +898,7 @@ $('ccode').addEventListener('keydown', e => { if (e.key === 'Enter') $('bLogin')
 if (tok() && apiUrl()) { onglet('profil'); charger(); } else montrerLogin();
 try { const q = new URLSearchParams(location.search).get('nom'); if (q) $('sNom').value = q; } catch (e) {}
 window.__FV = { ST, profil, optimal, ajuste, tempsSim };
-}
+})();
 </script>
 </body>
 </html>
