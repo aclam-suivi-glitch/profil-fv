@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profil force-vitesse</title>
+<style>
+/* FV LAB : un instrument de mesure, pas une page du club. Fond anthracite, lectures chiffrées en gros,
+   force en orange, vitesse en cyan, efficacité en vert. Tableau de bord : tout le profil d'un coup d'œil. */
+:root{--bg:#0e1116;--panel:#161b22;--panel2:#1c232c;--line:#2a313b;--ink:#e6edf3;--soft:#8b98a8;--orange:#ff8a3d;--cyan:#3ad1e8;--vert:#4ade80;--rouge:#ff5d5d;--jaune:#f2c94c;
+  --piste:var(--cyan);--navy:var(--panel2);--ok:var(--vert)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--cyan)}
+h1,h2,h3{font-weight:650;letter-spacing:.2px}
+.top{display:flex;align-items:center;gap:12px;padding:12px max(3vw,14px);border-bottom:1px solid var(--line);background:linear-gradient(180deg,#121820,#0e1116)}
+.top .logo{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1.5px solid var(--cyan);color:var(--cyan);font:700 13px/1 ui-monospace,Menlo,monospace}
+.top h1{margin:0;font-size:19px}
+.top p{margin:0;color:var(--soft);font-size:12.5px}
+.wrap{max-width:1180px;margin:0 auto;padding:12px max(2.5vw,12px) 70px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.card h2{margin:0 0 6px;font-size:18px}
+label{display:block;font-size:12.5px;color:var(--soft)}
+input,select{width:100%;margin-top:4px;padding:9px 11px;font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(135deg,var(--soft) 50%,transparent 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;background:var(--panel2);color:var(--ink)}
+button.p{background:var(--cyan);border-color:var(--cyan);color:#062028}button.r{background:var(--orange);border-color:var(--orange);color:#2a1200}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.note{font-size:13px;color:var(--soft);margin:6px 0 0}
+.warn{background:rgba(255,93,93,.1);border:1px solid rgba(255,93,93,.35);color:#ffc2c2;border-radius:10px;padding:9px 12px;font-size:13.5px;margin-top:10px}
+.okb{background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.3);color:#b8f5cf;border-radius:10px;padding:9px 12px;font-size:13.5px;margin-top:10px}
+/* barre d'outils : sélection + onglets en contrôle segmenté */
+#choix{position:sticky;top:0;z-index:5;margin-top:0;border-radius:0 0 14px 14px;border-top:0;background:rgba(22,27,34,.96);backdrop-filter:blur(6px)}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:10px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.tabs button{flex:0 0 auto;border:0;background:transparent;color:var(--soft);white-space:nowrap;min-height:38px;padding:8px 12px}
+.tabs button[aria-selected=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--cyan)}
+.tabs #bPdf{margin-left:auto;color:var(--orange)}
+/* lectures */
+.dash{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:900px){.dash{grid-template-columns:1.55fr 1fr}.dash .full{grid-column:1/-1}}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
+.kpi div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 11px;position:relative;overflow:hidden}
+.kpi div::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--soft)}
+.kpi div.f::before{background:var(--orange)}.kpi div.v::before{background:var(--cyan)}.kpi div.p::before{background:var(--jaune)}.kpi div.e::before{background:var(--vert)}
+.kpi span{display:block;font-size:11.5px;color:var(--soft);letter-spacing:.2px}
+.kpi b{font:650 27px/1.15 system-ui,-apple-system,sans-serif;letter-spacing:-.5px}
+.kpi small{color:var(--soft);font-size:12px}
+.kpi i{font-style:normal;font-size:12px;font-weight:700;margin-left:6px}
+.kpi.grand div b{font-size:34px}
+.up{color:var(--vert)}.down{color:var(--rouge)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.panel > h3{margin:0 0 6px;font-size:14px;color:var(--soft);font-weight:600}
+.verdict{border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--panel2);border:1px solid var(--line)}
+.verdict b.big{font-size:20px;display:block;line-height:1.2}
+.fig{position:relative;margin-top:6px}.fig svg{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-size:13.5px}
+th:first-child,td:first-child{text-align:left}th{font-size:11.5px;color:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+.piste{border:1px solid var(--line);border-left:3px solid var(--cyan);background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:10px}
+.piste h3{margin:0 0 4px;font-size:15px}.piste ul{margin:4px 0 0;padding-left:20px}.piste li{margin:2px 0}
+.piste.prio{border-left-color:var(--orange)}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:8px}
+.mini{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.mini b{font-size:13px}
+.mini svg{width:100%;height:auto;display:block}
+.src{font-size:12px;color:var(--soft);margin-top:12px}
+details summary{cursor:pointer;color:var(--ink)}
+.jauge{display:none}
+[hidden]{display:none!important}
+.printonly{display:none}
+@media print{
+  @page{size:A4;margin:10mm}
+  html,body{background:#0e1116;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .top,.tabs,.noprint,#login,#choix,.row button{display:none!important}
+  .printonly{display:block;color:var(--ink)}
+  .card{padding:8px;margin-top:8px;break-inside:auto}
+  .panel,.mini,.piste,.kpi div{break-inside:avoid}
+  section[data-p]:not(.noprint){display:block!important}
+  .wrap{padding:0;max-width:none}
+  .dash{grid-template-columns:1.55fr 1fr}.dash .full{grid-column:1/-1}
+}
+.mode{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:6px}
+.mode button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:12px 14px;border:1.5px solid var(--line);background:transparent;color:inherit;border-radius:12px;cursor:pointer;font:inherit}
+.mode button small{color:var(--soft);font-size:13px}.mode button[aria-pressed="true"]{border-color:var(--cyan);background:rgba(58,209,232,.08)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo" aria-hidden="true">F·V</div>
+  <div><h1>Profil force-vitesse</h1><p>Méthode Samozino, Morin et al. · sprint 0-30 m</p></div>
+</header>
+<main class="wrap">
+
+<section class="card" id="login" hidden style="max-width:460px;margin:28px auto 0">
+  <div style="display:flex;align-items:center;gap:12px"><div class="logo" style="display:grid;place-items:center;width:46px;height:46px;border-radius:12px;border:1.5px solid var(--cyan);color:var(--cyan);font:700 15px/1 ui-monospace,Menlo,monospace">F·V</div>
+    <div><h2 style="margin:0">Connexion</h2><p class="note" style="margin:0">Ton adresse mail et ton code, comme l'appli de suivi.</p></div></div>
+  <label style="margin-top:14px">Adresse mail<input id="cmail" type="email" inputmode="email" autocomplete="email" placeholder="prenom.nom@gmail.com"></label>
+  <div id="codeBox" hidden><label style="margin-top:10px">Code reçu par mail<input id="ccode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6 chiffres" style="letter-spacing:6px;font-size:22px"></label></div>
+  <div class="row">
+    <button class="p" id="bEnvoi" style="flex:1">Recevoir mon code</button>
+    <button class="p" id="bLogin" style="flex:1" hidden>Se connecter</button>
+  </div>
+  <div class="row" style="margin-top:6px"><button id="bDeja" style="flex:1;background:transparent">J'ai déjà un code</button><button id="bRenvoi" style="flex:1;background:transparent" hidden>Renvoyer le code</button></div>
+  <details id="urlBox" style="margin-top:12px" hidden><summary class="note">Réglage (une seule fois) : adresse du script</summary>
+    <label style="margin-top:8px">URL de l'application web (Apps Script › Déployer › Gérer les déploiements)<input id="curl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label></details>
+  <p class="note" id="loginMsg"></p>
+</section>
+
+<section class="card" id="choix" hidden>
+  <div class="g3">
+    <label>Athlète<select id="ath"></select></label>
+    <label>Test<select id="test"></select></label>
+    <label>Distance pour l'optimal (modèle valable 5-30 m)<select id="dist"><option value="10">10 m</option><option value="20">20 m</option><option value="30" selected>30 m</option></select></label>
+  </div>
+  <p class="note" id="info"></p>
+  <p class="note noprint"><a href="#" id="lienVid">🎥 Nouveau test vidéo</a> · <a id="lienSS" target="_blank" rel="noopener" hidden>Ouvrir le classeur</a> · <a href="#" id="bSync">Mettre à jour les plans d'entraînement</a></p>
+  <p class="note" id="syncMsg"></p>
+  <div class="tabs noprint" role="tablist">
+    <button role="tab" data-t="profil" aria-selected="true">Tableau de bord</button>
+    <button role="tab" data-t="evo" aria-selected="false">Évolution</button>
+    <button role="tab" data-t="pistes" aria-selected="false">Pistes</button>
+    <button role="tab" data-t="saisie" aria-selected="false">Nouveau test</button>
+    <button class="r" id="bPdf" style="margin-left:auto">Fiche PDF</button>
+  </div>
+</section>
+
+<div class="printonly" id="printHead"></div>
+
+<section class="card" data-p="profil" id="pProfil" hidden></section>
+<section class="card" data-p="evo" id="pEvo" hidden></section>
+<section class="card" data-p="pistes" id="pPistes" hidden></section>
+
+<section class="card noprint" data-p="saisie" id="pSaisie" hidden>
+  <h2>Nouveau test</h2>
+  <div class="mode" role="radiogroup" aria-label="Type de test">
+    <button data-m="piquets" aria-pressed="true"><b>Vidéo · caméra qui suit</b><small>Méthode piquets : départ arrêté ou lancé, protocole, vidéo story</small></button>
+    <button data-m="plots" aria-pressed="false"><b>Vidéo · caméra fixe</b><small>Plots tous les 5 m, suivi automatique</small></button>
+    <button data-m="saisie" aria-pressed="false"><b>Temps saisis</b><small>Cellules, chrono ou MySprint</small></button>
+  </div>
+  <div id="mVideo"><iframe id="fVid" title="Analyse vidéo" allow="fullscreen" style="width:100%;border:0;min-height:600px;display:block;margin-top:12px"></iframe></div>
+  <div id="mSaisie" hidden>
+  <h3>Saisir un test (cellules ou chrono)</h3>
+  <p class="note">Temps cumulés, le chrono doit partir au premier mouvement propulsif (Morin et Samozino). 5 ou 6 passages conseillés. Correction de temps : à laisser vide sauf déclenchement connu pour être en retard. </p>
+  <div class="g3" style="margin-top:8px">
+    <label>Athlète<input id="sNom" list="lAth" autocomplete="off"></label>
+    <label>Date<input id="sDate" type="date"></label>
+    <label>Départ
+      <select id="sDep"><option value="cel">Cellules</option><option value="mvt">Premier mouvement (vidéo, MySprint)</option><option value="chr">Chrono manuel</option></select></label>
+    <label>Poids (kg)<input id="sPoids" type="text" inputmode="decimal" step="0.1"></label>
+    <label>Taille (m)<input id="sTaille" type="text" inputmode="decimal" step="0.01" placeholder="1,80"></label>
+    <label>Température (°C)<input id="sTemp" type="text" inputmode="decimal" value="18"></label>
+    <label>Altitude (m)<input id="sAlt" type="text" inputmode="decimal" placeholder="0"></label>
+    <label>Vent (m/s, + dans le dos)<input id="sVent" type="text" inputmode="decimal" placeholder="0"></label>
+    <label>Correction de temps (s)<input id="sCorr" type="text" inputmode="decimal" placeholder="0"></label>
+  </div>
+  <datalist id="lAth"></datalist>
+  <div class="g3" style="margin-top:10px" id="sTemps"></div>
+  <label style="margin-top:10px">Remarque<input id="sRem" placeholder="essai 2, pointes, salle…"></label>
+  <div class="row"><button class="p" id="bCalc">Calculer</button><button class="r" id="bSave" disabled>Enregistrer le test</button></div>
+  <div id="sRes"></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+// Adresse du script de l'appli (classeur « Profils force-vitesse », à part de tout le reste). Vide : la page la demande une fois.
+const FV_API_URL = '';
+const apiUrl = () => FV_API_URL || (() => { try { return localStorage.getItem('fv_api') || ''; } catch (e) { return ''; } })();
+const D5 = [5, 10, 15, 20, 25, 30];
+const fmt = (x, d = 2) => x == null || !isFinite(x) ? '–' : Number(x).toFixed(d).replace('.', ',');
+const num = v => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(x) ? x : null; };
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dFR = k => k ? k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(2, 4) : '';
+const tok = v => { try { if (v === undefined) return localStorage.getItem('fv_token'); if (v === null) localStorage.removeItem('fv_token'); else localStorage.setItem('fv_token', v); } catch (e) { return null; } };
+const ST = { tests: [], athletes: [], url: '', cur: null };
+
+/* ================= Modèle (Samozino et al. 2016 ; optimal : Samozino et al. 2022) ================= */
+const xm = (t, p) => { const s = t + p.d; return s <= 0 ? 0 : p.v * (s + p.tau * Math.exp(-s / p.tau) - p.tau); };
+function nelder(f, x0, st, it = 500) {
+  let P = [x0].concat(x0.map((_, i) => x0.map((v, j) => j === i ? v + st[i] : v))).map(x => ({ x, f: f(x) }));
+  for (let k = 0; k < it; k++) {
+    P.sort((a, b) => a.f - b.f); const n = x0.length, c = P[0].x.map((_, j) => P.slice(0, n).reduce((s, p) => s + p.x[j], 0) / n);
+    const tr = a => c.map((v, j) => v + a * (P[n].x[j] - v)), r = tr(-1), fr = f(r);
+    if (fr < P[0].f) { const e = tr(-2), fe = f(e); P[n] = fe < fr ? { x: e, f: fe } : { x: r, f: fr }; }
+    else if (fr < P[n - 1].f) P[n] = { x: r, f: fr };
+    else { const k2 = tr(0.5), fk = f(k2); if (fk < P[n].f) P[n] = { x: k2, f: fk }; else P = P.map((p, i) => i ? { x: p.x.map((v, j) => P[0].x[j] + 0.5 * (v - P[0].x[j])), f: 0 } : p).map((p, i) => i ? { x: p.x, f: f(p.x) } : p); }
+  }
+  P.sort((a, b) => a.f - b.f); return P[0].x;
+}
+/* Méthode Morin & Samozino (Samozino et al. 2016) : le chrono part au premier mouvement propulsif ; on ajuste
+   seulement Vmax et τ du modèle exponentiel sur les temps de passage. Une correction de temps (colonne « Correction t0 »
+   du tableur) peut être ajoutée à tous les passages si le déclenchement est connu pour être en retard. */
+function ajuste(splits, corr) {
+  const c = corr || 0, P = D5.map((d, i) => [d, splits[i]]).filter(p => p[1] > 0).map(([d, t]) => [d, t + c]);
+  if (P.length < 3) return null;
+  const sse = x => { const p = { v: x[0], tau: x[1], d: 0 };
+    if (p.v < 4 || p.v > 13.5 || p.tau < 0.3 || p.tau > 3) return 1e9;
+    return P.reduce((s, [d, t]) => s + (xm(t, p) - d) ** 2, 0); };
+  let b = nelder(sse, [9, 1.2], [1, 0.3]); b = nelder(sse, b, [0.3, 0.1]);
+  const p = { v: b[0], tau: b[1], d: 0, corr: c };
+  p.rmse = Math.sqrt(sse(b) / P.length); p.n = P.length; p.dist = P[P.length - 1][0];
+  return p;
+}
+function aero(m, h, T, alt) {          // k = 0,5·ρ·Af·Cd (Samozino et al. 2016 ; Arsac et Locatelli 2002 pour Af)
+  const P = 760 * Math.exp(-0.000119 * (alt || 0));                      // pression (mmHg) estimée par l'altitude
+  const rho = 1.293 * (P / 760) * 273 / (273 + (T == null ? 20 : T));
+  const Af = (0.2025 * Math.pow(h, 0.725) * Math.pow(m, 0.425)) * 0.266;
+  return 0.5 * rho * Af * 0.9;
+}
+function profil(t) {
+  const p = ajuste(t.splits, t.t0); if (!p) return null;
+  const m = t.poids, h = t.taille ? t.taille / 100 : null, w = t.vent || 0;
+  const r = { p, m, h };
+  if (!m || !h) return r;
+  const k = aero(m, h, t.temp, t.alt), g = 9.81, F = [], V = [], RF = [], VR = [], courbe = [];
+  let rfS = 0, rfN = 0;
+  for (let s = 0.01; s < 6 * p.tau; s += 0.01) {
+    const v = p.v * (1 - Math.exp(-s / p.tau)), a = p.v / p.tau * Math.exp(-s / p.tau), fh = m * a + k * (v - w) * Math.abs(v - w);
+    F.push(fh / m); V.push(v); const rf = fh / Math.hypot(fh, m * g);
+    if (s >= 0.3) { RF.push(rf); VR.push(v); }
+    if (s >= 0.3 && p.v * (s + p.tau * Math.exp(-s / p.tau) - p.tau) <= 10) { rfS += rf; rfN++; }
+    if (Math.round(s * 100) % 5 === 0) courbe.push({ s, v, f: fh / m, rf });
+  }
+  const reg = (X, Y) => { const n = X.length, mx = X.reduce((a, b) => a + b) / n, my = Y.reduce((a, b) => a + b) / n, b = X.reduce((s, x, i) => s + (x - mx) * (Y[i] - my), 0) / X.reduce((s, x) => s + (x - mx) ** 2, 0); return [my - b * mx, b]; };
+  const [F0, Sfv] = reg(V, F), V0 = -F0 / Sfv, [rfA, DRF] = reg(VR, RF);
+  Object.assign(r, { k, F0, V0, Sfv, Pmax: F0 * V0 / 4, RFmax: RF[0], DRF, RF10: rfN ? rfS / rfN : null, Vopt: V0 / 2, F0abs: F0 * m, Pabs: F0 * V0 / 4 * m, SfvAbs: Sfv * m, courbe, rfA,
+    t30: tempsA(p, 30) - p.corr });
+  return r;
+}
+/* Plages de référence de Morin & Samozino (des personnes actives aux athlètes élites) : en dehors, soupçonner le chronométrage */
+const REF = { F0: [3, 12, 'N/kg'], V0: [5, 12, 'm/s'], Pmax: [6, 30, 'W/kg'], RFmax: [20, 60, '%'], DRF: [-10, -4, '%'] };
+function horsPlage(r) {
+  const v = { F0: r.F0, V0: r.V0, Pmax: r.Pmax, RFmax: r.RFmax * 100, DRF: r.DRF * 100 };
+  return Object.keys(REF).filter(k => v[k] < REF[k][0] - 1e-9 || v[k] > REF[k][1] + 1e-9).map(k => k + ' ' + fmt(v[k], k === 'Pmax' || k === 'RFmax' || k === 'DRF' ? 1 : 2) + ' ' + REF[k][2] + ' (attendu ' + REF[k][0] + ' à ' + REF[k][1] + ')');
+}
+/* Temps pour couvrir d mètres avec un profil F0-V0 donné (force horizontale linéaire, moins l'air) */
+function tempsSim(F0, V0, kOverM, d) {
+  let x = 0, v = 0, t = 0; const dt = 0.002;
+  const acc = v => F0 * (1 - v / V0) - kOverM * v * v;
+  while (x < d && t < 20) {
+    const k1 = acc(v), k2 = acc(v + k1 * dt / 2), k3 = acc(v + k2 * dt / 2), k4 = acc(v + k3 * dt);
+    const vn = v + dt * (k1 + 2 * k2 + 2 * k3 + k4) / 6;
+    if (x + dt * (v + vn) / 2 >= d) { t += (d - x) / ((v + vn) / 2); return t; }
+    x += dt * (v + vn) / 2; v = vn; t += dt;
+  }
+  return t;
+}
+function optimal(r, d) {               // même Pmax, pente F-v qui donne le meilleur temps sur d (recherche dorée)
+  const P = r.Pmax, km = r.k / r.m, T = V0 => tempsSim(4 * P / V0, V0, km, d);
+  let a = 4, b = 25; const gr = (Math.sqrt(5) - 1) / 2;
+  let c = b - gr * (b - a), e = a + gr * (b - a), fc = T(c), fe = T(e);
+  for (let i = 0; i < 40; i++) { if (fc < fe) { b = e; e = c; fe = fc; c = b - gr * (b - a); fc = T(c); } else { a = c; c = e; fc = fe; e = a + gr * (b - a); fe = T(e); } }
+  const V0o = (a + b) / 2, F0o = 4 * P / V0o, Sfvo = -F0o / V0o;
+  const tAct = tempsSim(r.F0, r.V0, km, d), tOpt = T(V0o), tP5 = tempsSim(r.F0 * Math.sqrt(1.05), r.V0 * Math.sqrt(1.05), km, d);
+  return { V0o, F0o, Sfvo, FVimb: 100 * r.Sfv / Sfvo, tAct, tOpt, gainProfil: tAct - tOpt, gainP5: tAct - tP5 };
+}
+
+/* ================= Données ================= */
+function api(payload) {
+  if (!apiUrl()) { montrerLogin('Règle d\'abord l\'adresse du script (une seule fois).'); return Promise.reject(new Error('SESSION')); }
+  return fetch(apiUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', redirect: 'follow',
+    body: JSON.stringify(Object.assign({ token: tok() }, payload)) })
+    .then(r => r.json(), () => { throw new Error('Pas de connexion avec le classeur : hors ligne, adresse du script fausse, ou page ouverte ailleurs que sur ta page GitHub.'); })
+    .then(res => { if (res.ok) return res.data; if (res.error === 'SESSION') { tok(null); montrerLogin('Session terminée : retape ton code.'); throw new Error('SESSION'); } throw new Error(res.error); });
+}
+const depCode = s => /premier mouvement/.test(s) ? 'mvt' : /signal sonore/.test(s) ? 'mvt' : /main/.test(s) ? 'mvt' : /chrono/.test(s) ? 'chr' : 'cel';
+function charger() {
+  $('info').textContent = 'Chargement des tests…';
+  return api({ op: 'liste' }).then(d => {
+    ST.url = d.url; ST.lances = d.lances || [];
+    ST.tests = (d.tests || []).map(t => Object.assign(t, { dep: depCode(t.depart), valide: t.valide || /validée image par image/.test(t.rem || '') })).filter(t => t.splits.filter(x => x > 0).length >= 3);
+    ST.tests.forEach(t => { t.pr = profil(t); });
+    const noms = [...new Set(ST.tests.map(t => t.nom).concat(ST.lances.map(l => l.nom)))].sort((a, b) => a.localeCompare(b, 'fr'));
+    ST.athletes = d.athletes || [];
+    $('lAth').innerHTML = ST.athletes.map(a => '<option value="' + esc(a.nom) + '">').join('');
+    if (d.url) { $('lienSS').href = d.url; $('lienSS').hidden = false; }
+    const garde = $('ath').value;
+    $('ath').innerHTML = noms.length ? noms.map(n => '<option>' + esc(n) + '</option>').join('') : '<option value="">Aucun test enregistré</option>';
+    if (garde && noms.includes(garde)) $('ath').value = garde;
+    $('choix').hidden = false; majAth();
+  }).catch(e => { if (e.message !== 'SESSION') $('info').innerHTML = '<span class="warn" style="display:block">' + esc(e.message) + '</span>'; });
+}
+function testsDe(nom) {
+  const T = ST.tests.filter(t => t.nom === nom).sort((a, b) => a.date < b.date ? -1 : 1);
+  // meilleur essai du jour (Morin et Samozino retiennent le meilleur sprint) : plus grande Pmax, sinon meilleur 30 m
+  const parJour = {}; T.forEach(t => (parJour[t.date] = parJour[t.date] || []).push(t));
+  Object.values(parJour).forEach(L => { L.forEach(t => t.meilleur = false); const b = L.slice().sort((a, b) => ((b.pr && b.pr.Pmax) || 0) - ((a.pr && a.pr.Pmax) || 0) || ((a.splits[5] || 99) - (b.splits[5] || 99)))[0]; b.meilleur = true; L.forEach(t => t.nJour = L.length); });
+  return T;
+}
+/* Incertitude due au chronométrage : chaque temps de passage est perturbé selon la précision de l'appareil, le profil recalculé 150 fois
+   (Monte-Carlo) ; l'écart-type obtenu est l'incertitude du résultat. Un changement entre deux tests n'est « réel » que s'il la dépasse nettement. */
+function sigma(t) {
+  if (t.dep === 'mvt') { if (t.valide) return Math.max(0.002, 0.5 / (t.cadence || 240)); return /saisie/.test(t.rem) ? 0.004 : 0.012; }
+  return t.dep === 'chr' ? 0.05 : 0.01;
+}
+function incertitude(t) {
+  if (t.se !== undefined) return t.se; t.se = null;
+  if (!t.pr || !t.pr.F0) return null;
+  let graine = 12345; const rnd = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+  const sg = sigma(t), V = { F0: [], V0: [], Pmax: [], v: [], t30: [] };
+  for (let k = 0; k < 150; k++) {
+    let sp = t.splits.map(x => x > 0 ? x + sg * gauss() : x);
+    for (let i = 1; i < sp.length; i++) if (sp[i] > 0 && sp[i - 1] > 0 && sp[i] <= sp[i - 1]) sp[i] = sp[i - 1] + 0.01;
+    const r = profil(Object.assign({}, t, { splits: sp })); if (!r || !r.F0) continue;
+    V.F0.push(r.F0); V.V0.push(r.V0); V.Pmax.push(r.Pmax); V.v.push(r.p.v); V.t30.push(r.t30);
+  }
+  const sd = a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1)); };
+  t.se = { F0: sd(V.F0), V0: sd(V.V0), Pmax: sd(V.Pmax), v: sd(V.v), t30: sd(V.t30), sigma: sg };
+  return t.se;
+}
+function majAth() {
+  const T = testsDe($('ath').value);
+  $('test').innerHTML = T.slice().reverse().map((t, i) => '<option value="' + i + '">' + dFR(t.date) + ' · ' + (t.dep === 'mvt' ? (t.valide ? 'vidéo validée' : 'vidéo') : t.dep === 'chr' ? 'chrono' : 'cellules') + (t.rem && /essai/.test(t.rem) ? ' · ' + esc((t.rem.match(/essai \d+/) || [''])[0]) : '') + (t.nJour > 1 && t.meilleur ? ' · ★ meilleur du jour' : '') + '</option>').join('');
+  if (!$('sNom').value) $('sNom').value = $('ath').value;
+  rendre();
+}
+function rendre() {
+  const T = testsDe($('ath').value); if (!T.length) { const La = (ST.lances || []).filter(l => l.nom === $('ath').value);
+    ['pProfil', 'pEvo', 'pPistes'].forEach(id => $(id).innerHTML = '<div class="note">Aucun test de profil (départ arrêté) pour cet athlète. Analyse une vidéo, ou saisis un test dans « Nouveau test ».</div>');
+    $('info').textContent = La.length ? La.length + ' test(s) lancé(s), dernier : ' + fmt(La[La.length - 1].vMoy, 2) + ' m/s sur ' + La[La.length - 1].zone + ' m' : ''; return; }
+  const i = T.length - 1 - (+$('test').value || 0), t = T[i], prev = T.slice(0, i).reverse().find(x => x.pr && x.pr.F0 && x.meilleur && x.date < t.date) || T.slice(0, i).reverse().find(x => x.pr && x.pr.F0);
+  ST.cur = { T, t, prev, i };
+  const La = (ST.lances || []).filter(l => l.nom === t.nom).sort((a, b) => a.date < b.date ? -1 : 1), la = La[La.length - 1];
+  $('info').textContent = T.length + ' test' + (T.length > 1 ? 's' : '') + ' · ' + (t.poids ? t.poids + ' kg' : 'poids manquant') + ' · ' + (t.taille ? (t.taille / 100).toFixed(2).replace('.', ',') + ' m' : 'taille manquante') +
+    (la ? ' · ' + la.zone + ' m lancé : ' + fmt(la.vMoy, 2) + ' m/s le ' + dFR(la.date) + (La.length > 1 ? ' (' + (la.vMoy >= La[La.length - 2].vMoy ? '+' : '−') + fmt(Math.abs(la.vMoy - La[La.length - 2].vMoy), 2) + ')' : '') : '');
+  rProfil(t, prev); rEvo(T); rPistes(t, prev, T);
+  $('printHead').innerHTML = '<h1 style="margin:0;font-size:22px">' + esc(t.nom) + ' · profil force-vitesse</h1><div style="color:#8b98a8">Test du ' + dFR(t.date) + ' · optimal calculé pour ' + $('dist').value + ' m · ACLAM, Pôle Espoir Chartres</div>';
+}
+
+/* ================= Profil ================= */
+function cell(k, v, u, d, ev) { return '<div><span>' + k + '</span><b>' + v + '</b> <small>' + (u || '') + '</small>' + (ev || '') + '</div>'; }
+function evo(a, b, bas, n = 2, seA, seB) {
+  if (a == null || b == null) return ''; const dd = a - b; if (Math.abs(dd) < Math.pow(10, -n) / 2) return '<i>=</i>';
+  const seuil = seA != null && seB != null ? 1.96 * Math.hypot(seA, seB) : null;
+  if (seuil != null && Math.abs(dd) < seuil) return '<i style="color:var(--soft)" title="dans l\'incertitude des mesures">≈ ' + (dd > 0 ? '+' : '−') + fmt(Math.abs(dd), n) + '</i>';
+  const bien = bas ? dd < 0 : dd > 0; return '<i class="' + (bien ? 'up' : 'down') + '">' + (dd > 0 ? '▲' : '▼') + fmt(Math.abs(dd), n) + '</i>'; }
+const pm = (se, k, n = 2) => se && isFinite(se[k]) ? '<small style="display:block;color:var(--soft);font-size:11.5px">± ' + fmt(se[k], n) + '</small>' : '';
+/* Rang dans le groupe : dernier test de chaque athlète (même méthode), percentile 0-100 */
+function groupe() {
+  const der = {}; ST.tests.forEach(t => { if (t.pr && t.pr.F0 && (!der[t.nom] || t.date > der[t.nom].date || (t.date === der[t.nom].date && t.pr.Pmax > der[t.nom].pr.Pmax))) der[t.nom] = t; });
+  return Object.values(der);
+}
+function rang(G, t, f) {
+  const v = G.map(f).filter(x => x != null && isFinite(x)); if (v.length < 4) return null;
+  const x = f(t), sous = v.filter(y => y < x).length, egal = v.filter(y => y === x).length;
+  return Math.round(100 * (sous + 0.5 * egal) / v.length);
+}
+function lecture(t) {        // grille de lecture de Morin et Samozino (2016) : capacités (F0, V0, Pmax) et efficacité (RFmax, DRF)
+  const r = t.pr, G = groupe(), n = G.length;
+  const L = [['F0', 'force horizontale à basse vitesse (la mise en action)', x => x.pr.F0, fmt(r.F0) + ' N/kg'],
+    ['V0', 'capacité à produire de la force à haute vitesse', x => x.pr.V0, fmt(r.V0) + ' m/s'],
+    ['Pmax', 'puissance horizontale maximale', x => x.pr.Pmax, fmt(r.Pmax, 1) + ' W/kg'],
+    ['RFmax', 'orientation de la force vers l\'avant au départ (efficacité)', x => x.pr.RFmax, fmt(r.RFmax * 100, 1) + ' %'],
+    ['DRF', 'maintien de cette orientation quand la vitesse monte (plus proche de 0 = mieux)', x => x.pr.DRF, fmt(r.DRF * 100, 1) + ' %']];
+  return { n, lignes: L.map(([k, quoi, f, val]) => ({ k, quoi, val, pc: rang(G, t, f) })) };
+}
+function rProfil(t, prev) {
+  const r = t.pr, p = r.p, q = prev && prev.pr, d = +$('dist').value;
+  let h = '<h2>' + esc(t.nom) + ' · test du ' + dFR(t.date) + '</h2>';
+  if (!r.F0) { $('pProfil').innerHTML = h + '<div class="warn">Poids ou taille manquant pour ce test : le profil force-vitesse ne peut pas être calculé. Seuls Vmax et τ sont donnés.</div><div class="kpi">' + cell('Vmax', fmt(p.v), 'm/s') + cell('τ', fmt(p.tau), 's') + '</div><div class="row noprint"><button id="bSuppr">Supprimer ce test</button></div>'; brancherSuppr(t); return; }
+  const o = optimal(r, d); r.o = o;
+  const c2 = (cl, k, v, u, ev) => '<div class="' + cl + '"><span>' + k + '</span><b>' + v + '</b> <small>' + (u || '') + '</small>' + (ev || '') + '</div>';
+  h += '<div class="dash">';
+  // lectures principales
+  const se = incertitude(t), sq = prev && incertitude(prev), e = k => se && sq ? [se[k], sq[k]] : [];
+  h += '<div class="full kpi grand">' + c2('', '30 m (modèle)', fmt(r.t30), 's', (q ? evo(r.t30, q.t30, true, 2, ...e('t30')) : '') + pm(se, 't30')) + c2('v', 'Vmax', fmt(p.v), 'm/s', (q ? evo(p.v, q.p.v, false, 2, ...e('v')) : '') + pm(se, 'v')) +
+    c2('f', 'F0', fmt(r.F0), 'N/kg', (q ? evo(r.F0, q.F0, false, 2, ...e('F0')) : '') + pm(se, 'F0')) + c2('v', 'V0', fmt(r.V0), 'm/s', (q ? evo(r.V0, q.V0, false, 2, ...e('V0')) : '') + pm(se, 'V0')) +
+    c2('p', 'Pmax', fmt(r.Pmax, 1), 'W/kg', (q ? evo(r.Pmax, q.Pmax, false, 1, ...e('Pmax')) : '') + pm(se, 'Pmax', 1)) + '</div>' +
+    (se ? '<p class="full note" style="margin:-4px 0 0">± : incertitude due au chronométrage (' + (t.dep === 'mvt' ? (t.valide ? 'vidéo validée image par image' : 'vidéo, calcul automatique') : t.dep === 'chr' ? 'chrono manuel' : 'cellules') + ', ± ' + fmt(se.sigma * 1000, 0) + ' ms par passage). ' +
+      (q ? '▲▼ : écart réel avec le test du ' + dFR(prev.date) + ' ; ≈ : écart plus petit que l\'incertitude, donc pas un vrai changement.' : '') + (t.nJour > 1 ? ' ' + t.nJour + ' essais ce jour-là' + (t.meilleur ? ' : celui-ci est le meilleur.' : ' : ce n\'est pas le meilleur.') : '') + '</p>' : '');
+  // colonne gauche : graphiques
+  h += '<div class="panel"><h3>Force et puissance en fonction de la vitesse</h3><div class="fig">' + svgFV(r, $('voirOpt') && $('voirOpt').checked ? o : null) + '</div>' +
+    '<p class="note"><b style="color:var(--orange)">━</b> force horizontale (droite F-v) · <b style="color:var(--jaune)">━</b> puissance (P-v)' + ($('voirOpt') && $('voirOpt').checked ? ' · <b style="color:var(--cyan)">╍</b> optimal ' + d + ' m' : '') + '</p>' +
+    '<div class="minis">' + svgVT(t) + svgRF(r) + '</div></div>';
+  // colonne droite : lecture et autres chiffres
+  const lec = lecture(t), hp = horsPlage(r);
+  h += '<div class="panel"><h3>Lecture du profil' + (lec.n >= 4 ? ' · rang sur ' + lec.n + ' athlètes' : '') + '</h3>' +
+    lec.lignes.map(l => { const c = l.pc == null ? 'var(--soft)' : l.pc < 34 ? 'var(--rouge)' : l.pc > 66 ? 'var(--vert)' : 'var(--jaune)';
+      return '<div style="padding:7px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + l.k + '</b><span>' + l.val + (l.pc == null ? '' : ' · <b style="color:' + c + '">' + l.pc + '</b>') + '</span></div>' +
+        (l.pc == null ? '' : '<div style="height:6px;border-radius:3px;background:var(--bg);margin:4px 0 2px"><div style="width:' + Math.max(3, l.pc) + '%;height:100%;border-radius:3px;background:' + c + '"></div></div>') +
+        '<div class="note" style="margin:0;font-size:12px">' + esc(l.quoi) + '</div></div>'; }).join('') +
+    (lec.n < 4 ? '<p class="note">Rang dans le groupe : il faut au moins 4 athlètes testés.</p>' : '') +
+    '<div class="kpi" style="margin-top:10px">' + c2('f', 'F0', fmt(r.F0abs, 0), 'N') + c2('p', 'Pmax', fmt(r.Pabs, 0), 'W') + c2('v', 'Vopt', fmt(r.Vopt), 'm/s') + c2('', 'τ', fmt(p.tau, 3), 's') +
+    c2('', 'Pente F-v', fmt(r.Sfv), 'N·s/m/kg') + c2('e', 'RFmax (pic)', fmt(r.RFmax * 100, 1), '%', q && evo(r.RFmax * 100, q.RFmax * 100, false, 1)) + c2('e', 'RF moyen 0-10 m', fmt(r.RF10 * 100, 1), '%') +
+    c2('e', 'DRF', fmt(r.DRF * 100, 1), '%', q && evo(r.DRF * 100, q.DRF * 100, false, 1)) + '</div>' +
+    (hp.length ? '<div class="warn"><b>Hors des plages de Morin et Samozino :</b> ' + hp.map(esc).join(' ; ') + '. D\'après eux, c\'est presque toujours le chronométrage ou le déclenchement du départ, pas l\'athlète.</div>'
+      : '<div class="okb">Dans les plages de référence de Morin et Samozino (F0 3-12 N/kg, V0 5-12 m/s, Pmax 6-30 W/kg, RFmax 20-60 %, DRF −10 à −4 %).</div>') +
+    (q ? '<p class="note">▲▼ : écart avec le test du ' + dFR(prev.date) + ', vert = mieux.</p>' : '') + '</div>';
+  // pleine largeur : passages et optimal
+  h += '<div class="panel full"><h3>Temps de passage</h3><div class="scroll"><table><tr><th>Passage</th>' + D5.map(x => '<th>' + x + ' m</th>').join('') + '</tr><tr><td>Mesuré</td>' + t.splits.map(x => '<td>' + fmt(x) + '</td>').join('') + '</tr><tr><td>Modèle</td>' +
+    D5.map(x => '<td>' + fmt(tempsA(p, x) - p.corr) + '</td>').join('') + '</tr></table></div>' +
+    '<p class="note">Méthode de terrain de Samozino, Morin et al. (2016) : Vmax et τ ajustés sur les temps de passage, comme le tableur de Morin et Samozino. Écart moyen ' + fmt(p.rmse * 100, 1) + ' cm sur ' + p.n + ' passages' + (p.corr ? ' · correction +' + fmt(p.corr) + ' s sur chaque passage' : '') + '. ' +
+    (p.rmse > 0.1 ? '<b class="down">Écart élevé : un temps est sans doute faux.</b> ' : '') + (p.n < 4 ? 'Moins de 4 passages : Morin et Samozino en recommandent 5 ou 6. ' : '') +
+    (t.dep === 'cel' ? 'Cellules : une première cellule 20 à 50 cm devant la ligne sous-estime les temps et surestime F0 et Pmax.' : '') + '</p>';
+  const cat = categorie(o, d);
+  h += '<details style="margin-top:10px" ' + (ST.ouvrirOpt ? 'open' : '') + ' id="detOpt"><summary><b>Profil optimal pour ' + d + ' m</b> <span class="note">(Samozino, Morin et al. 2022)</span></summary>' +
+    '<div class="verdict"><b class="big ' + cat[2] + '">' + cat[0] + ' · ' + fmt(o.FVimb, 0) + ' % de l\'optimal</b>' + cat[1] +
+    '<br><b>Sur ' + d + ' m</b> (modèle) : profil optimal à puissance égale → <b>−' + fmt(Math.max(0, o.gainProfil), 3) + ' s</b> ; même profil avec +5 % de Pmax → <b>−' + fmt(o.gainP5, 3) + ' s</b>. ' +
+    (o.gainP5 > o.gainProfil ? 'La puissance compte plus que l\'équilibre du profil.' : 'Ici, corriger le profil compte autant ou plus que 5 % de Pmax.') + '</div>' +
+    '<label class="noprint" style="display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--ink)"><input type="checkbox" id="voirOpt" style="width:22px;height:22px;margin:0"' + (ST.voirOpt ? ' checked' : '') + '> Tracer l\'optimal sur la droite F-v</label>' +
+    '<p class="note">Modèle validé de 5 à 30 m seulement. La performance dépend d\'abord de Pmax, ensuite seulement de l\'équilibre du profil.</p></details></div>';
+  h += '</div>';
+  h += '<div class="row noprint"><button class="p" id="bPlan">Envoyer dans le plan d\'entraînement</button><button id="bSuppr">Supprimer ce test</button></div><div id="planCols" class="noprint"></div><p class="note noprint" id="planMsg"></p>';
+  $('pProfil').innerHTML = h; brancherSuppr(t); brancherPlan(t);
+  $('voirOpt').onchange = () => { ST.voirOpt = $('voirOpt').checked; ST.ouvrirOpt = true; rProfil(t, prev); };
+  $('detOpt').ontoggle = () => { ST.ouvrirOpt = $('detOpt').open; };
+}
+function svgVT(t) {           // vitesse-temps : modèle et vitesses moyennes entre passages
+  const p = t.pr.p, W = 300, H = 170, L = 30, R = 8, T = 10, B = 22, tm = Math.ceil((t.splits.filter(Boolean).slice(-1)[0] || 5) + p.corr + 0.3), vm = Math.ceil(p.v + 0.5);
+  const X = s => L + (W - L - R) * s / tm, Y = v => H - B - (H - T - B) * v / vm;
+  let s = '<div class="mini"><b>Vitesse-temps</b><svg viewBox="0 0 ' + W + ' ' + H + '">';
+  for (let v = 0; v <= vm; v += 2) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#2a313b"/><text x="' + (L - 4) + '" y="' + (Y(v) + 3) + '" font-size="9" fill="#8b98a8" text-anchor="end">' + v + '</text>';
+  for (let k = 0; k <= tm; k++) s += '<text x="' + X(k) + '" y="' + (H - 8) + '" font-size="9" fill="#8b98a8" text-anchor="middle">' + k + ' s</text>';
+  let d = ''; for (let k = 0; k <= 60; k++) { const u = tm * k / 60; d += (k ? 'L' : 'M') + X(u).toFixed(1) + ' ' + Y(p.v * (1 - Math.exp(-u / p.tau))).toFixed(1); }
+  s += '<path d="' + d + '" fill="none" stroke="#ff8a3d" stroke-width="2.5"/>';
+  let t0 = 0, x0 = 0; D5.forEach((x, i) => { const ti = t.splits[i]; if (!(ti > 0)) return; const a = t0, b = ti + p.corr, v = (x - x0) / (b - a);
+    s += '<line x1="' + X(a) + '" x2="' + X(b) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#3ad1e8" stroke-width="2"/>'; t0 = b; x0 = x; });
+  return s + '</svg><span class="note" style="font-size:12px">orange : modèle · cyan : vitesse moyenne entre deux passages</span></div>';
+}
+function svgRF(r) {           // efficacité mécanique : RF en fonction de la vitesse (pente = DRF)
+  const W = 300, H = 170, L = 30, R = 8, T = 10, B = 22, vm = Math.ceil(r.p.v), pts = r.courbe.filter(c => c.s >= 0.3);
+  const X = v => L + (W - L - R) * v / vm, Y = rf => H - B - (H - T - B) * rf / 0.7;
+  let s = '<div class="mini"><b>Efficacité RF-vitesse</b><svg viewBox="0 0 ' + W + ' ' + H + '">';
+  for (let k = 0; k <= 70; k += 20) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(k / 100) + '" y2="' + Y(k / 100) + '" stroke="#2a313b"/><text x="' + (L - 4) + '" y="' + (Y(k / 100) + 3) + '" font-size="9" fill="#8b98a8" text-anchor="end">' + k + '%</text>';
+  for (let v = 0; v <= vm; v += 2) s += '<text x="' + X(v) + '" y="' + (H - 8) + '" font-size="9" fill="#8b98a8" text-anchor="middle">' + v + '</text>';
+  pts.forEach(c => s += '<circle cx="' + X(c.v).toFixed(1) + '" cy="' + Y(c.rf).toFixed(1) + '" r="1.8" fill="#3ad1e8"/>');
+  s += '<line x1="' + X(pts[0].v) + '" y1="' + Y(r.rfA + r.DRF * pts[0].v) + '" x2="' + X(r.p.v) + '" y2="' + Y(r.rfA + r.DRF * r.p.v) + '" stroke="#ff8a3d" stroke-width="2"/>';
+  return s + '</svg><span class="note" style="font-size:12px">pente orange = DRF (' + fmt(r.DRF * 100, 1) + ' % par m/s)</span></div>';
+}
+/* Envoi dans le plan d'entraînement : onglet « Tests » du Google Sheet « Plan d'entrainement <athlète> », colonne de bilan choisie */
+function brancherPlan(t) {
+  const b = $('bPlan'); if (!b) return; const r = t.pr;
+  const msgP = (m, ok) => { $('planMsg').innerHTML = m ? '<span class="' + (ok ? 'okb' : 'warn') + '" style="display:block">' + m + '</span>' : ''; };
+  const v = {}; if (t.splits[5] > 0) v.t30 = +(+t.splits[5]).toFixed(3);
+  if (r.F0) { v.F0 = +r.F0.toFixed(2); v.V0 = +r.V0.toFixed(2); v.Pmax = +r.Pmax.toFixed(1); v.DRF = +r.DRF.toFixed(4); v.RFmax = +r.RFmax.toFixed(3); if (r.RF10) v.RF10 = +r.RF10.toFixed(3); }
+  if (t.poids) v.masse = +t.poids;
+  const envoyer = (col, remplacer) => { msgP('Envoi…', true);
+    api({ op: 'versPlan', nom: t.nom, col, valeurs: v, remplacer, note: 'Test du ' + dFR(t.date) + (t.rem ? ' (' + String(t.rem).slice(0, 60) + ')' : '') }).then(d => {
+      if (d.deja) { $('planMsg').innerHTML = '<span class="warn" style="display:block">Cette colonne contient déjà : ' + d.deja.map(esc).join(' · ') + '.<br><button class="r" id="bPlanOui" style="margin-top:8px">Remplacer</button></span>'; $('bPlanOui').onclick = () => envoyer(col, true); return; }
+      msgP('Envoyé dans « ' + esc(d.titre) + ' », colonne ' + esc(d.colonne) + ' : ' + d.ok.map(esc).join(', ') + '. <a href="' + esc(d.url) + '" target="_blank" rel="noopener">Ouvrir le plan</a>', true);
+    }).catch(e => msgP(esc(e.message))); };
+  b.onclick = () => { b.disabled = true; msgP(''); $('planCols').innerHTML = '';
+    api({ op: 'planInfo', nom: t.nom, cles: Object.keys(v) }).then(d => {
+      $('planCols').innerHTML = '<p class="note">Plan : <a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.titre) + '</a>. Colonne du bilan :</p><div class="row">' + d.colonnes.map(c => '<button data-pc="' + c.c + '" class="' + (c.rempli ? '' : 'p') + '">' + esc(c.titre) + (c.rempli ? ' (déjà rempli)' : '') + '</button>').join('') + '</div>';
+      $('planCols').querySelectorAll('[data-pc]').forEach(x => x.onclick = () => envoyer(+x.dataset.pc, false));
+    }).catch(e => msgP(esc(e.message))).finally(() => b.disabled = false); };
+}
+function brancherSuppr(t) {
+  const b = $('bSuppr'); if (!b) return;
+  b.onclick = () => {
+    if (!b.dataset.ok) { b.dataset.ok = '1'; b.className = 'r'; b.textContent = 'Confirmer : supprimer le test du ' + dFR(t.date) + ' ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.className = ''; b.textContent = 'Supprimer ce test'; } }, 6000); return; }
+    b.disabled = true; api({ op: 'suppr', id: t.id }).then(() => charger()).catch(e => { b.disabled = false; if (e.message !== 'SESSION') alert0(e.message); });
+  };
+}
+const alert0 = m => { $('info').innerHTML = '<span class="warn" style="display:block">' + esc(m) + '</span>'; };
+function tempsA(p, d) { let lo = 0, hi = 15; for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (xm(m, p) < d) lo = m; else hi = m; } return (lo + hi) / 2; }
+function svgFV(r, o) {
+  const W = 640, H = 300, L = 46, R = 46, T = 16, B = 34, vmax = Math.ceil(Math.max(r.V0, o ? o.V0o : 0) + 0.5), fmax = Math.ceil(Math.max(r.F0, o ? o.F0o : 0) + 0.5), pmax = Math.ceil(r.Pmax * 1.25 / 5) * 5;
+  const X = v => L + (W - L - R) * v / vmax, Y = f => H - B - (H - T - B) * f / fmax, YP = pw => H - B - (H - T - B) * pw / pmax;
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Profil force-vitesse">';
+  for (let f = 0; f <= fmax; f += 2) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(f) + '" y2="' + Y(f) + '" stroke="#2a313b"/><text x="' + (L - 6) + '" y="' + (Y(f) + 4) + '" font-size="11" fill="#8b98a8" text-anchor="end">' + f + '</text>';
+  for (let v = 0; v <= vmax; v += 2) s += '<text x="' + X(v) + '" y="' + (H - B + 16) + '" font-size="11" fill="#8b98a8" text-anchor="middle">' + v + '</text>';
+  for (let pw = 0; pw <= pmax; pw += 10) s += '<text x="' + (W - R + 6) + '" y="' + (YP(pw) + 4) + '" font-size="11" fill="#f2c94c">' + pw + '</text>';
+  s += '<text x="' + L + '" y="11" font-size="11" fill="#8b98a8">N/kg</text><text x="' + (W - R + 6) + '" y="11" font-size="11" fill="#f2c94c">W/kg</text><text x="' + (W - R) + '" y="' + (H - 4) + '" font-size="11" fill="#8b98a8" text-anchor="end">vitesse (m/s)</text>';
+  let pp = ''; for (let v = 0; v <= r.V0; v += r.V0 / 60) pp += (pp ? 'L' : 'M') + X(v).toFixed(1) + ' ' + YP(v * r.F0 * (1 - v / r.V0)).toFixed(1);
+  s += '<path d="' + pp + '" fill="none" stroke="#f2c94c" stroke-width="2"/>';
+  if (o) s += '<line x1="' + X(0) + '" y1="' + Y(o.F0o) + '" x2="' + X(o.V0o) + '" y2="' + Y(0) + '" stroke="#3ad1e8" stroke-width="2.5" stroke-dasharray="7 5"/>';
+  s += '<line x1="' + X(0) + '" y1="' + Y(r.F0) + '" x2="' + X(r.V0) + '" y2="' + Y(0) + '" stroke="#ff8a3d" stroke-width="3.5"/>';
+  s += '<circle cx="' + X(0) + '" cy="' + Y(r.F0) + '" r="5" fill="#ff8a3d"/><text x="' + (X(0) + 9) + '" y="' + (Y(r.F0) - 6) + '" font-size="12.5" font-weight="700" fill="#ff8a3d">F0 ' + fmt(r.F0) + '</text>';
+  s += '<circle cx="' + X(r.V0) + '" cy="' + Y(0) + '" r="5" fill="#ff8a3d"/><text x="' + X(r.V0) + '" y="' + (Y(0) - 10) + '" font-size="12.5" font-weight="700" fill="#ff8a3d" text-anchor="middle">V0 ' + fmt(r.V0) + '</text>';
+  if (o) s += '<text x="' + (X(0) + 9) + '" y="' + (Y(o.F0o) + (o.F0o > r.F0 ? -6 : 16)) + '" font-size="12" fill="#3ad1e8">optimal ' + fmt(o.F0o) + '</text>';
+  r.courbe.forEach(c => { if (c.s >= 0.3) s += '<circle cx="' + X(c.v).toFixed(1) + '" cy="' + Y(c.f).toFixed(1) + '" r="1.6" fill="#ff8a3d" opacity=".45"/>'; });
+  return s + '</svg>';
+}
+
+/* ================= Évolution ================= */
+function rEvo(T) {
+  const P = T.filter(t => t.pr && t.meilleur), dist = +$('dist').value;
+  P.forEach(t => { if (t.pr.F0) t.pr.o = optimal(t.pr, dist); });
+  let h = '<h2>Évolution</h2>';
+  if (P.length < 2) h += '<p class="note">Un seul test pour l\'instant : l\'évolution apparaîtra au prochain.</p>';
+  const S = [['F0 (N/kg)', t => t.pr.F0, 2, false], ['V0 (m/s)', t => t.pr.V0, 2, false], ['Pmax (W/kg)', t => t.pr.Pmax, 1, false], ['Vmax (m/s)', t => t.pr.p.v, 2, false],
+    ['10 m (s)', t => t.splits[1], 2, true], ['30 m (s)', t => t.splits[5], 2, true], ['% de l\'optimal (' + dist + ' m)', t => t.pr.o && t.pr.o.FVimb, 0, null], ['RFmax (%)', t => t.pr.RFmax && t.pr.RFmax * 100, 1, false]];
+  if (P.length >= 2) h += '<div class="minis">' + S.map(([n, f, d, bas]) => mini(P, n, f, d, bas)).join('') + '</div><p class="note">Les chronos ne se comparent qu\'entre tests du même type de départ (point plein = vidéo, rond = cellules ou chrono).</p>';
+  h += '<div class="scroll" style="margin-top:10px"><table><tr><th>Date</th><th>Départ</th><th>10 m</th><th>30 m</th><th>F0</th><th>V0</th><th>Pmax</th><th>Vmax</th><th>RFmax</th><th>DRF</th><th>% opt.</th></tr>' +
+    P.slice().reverse().map(t => { const r = t.pr; return '<tr><td>' + dFR(t.date) + '</td><td>' + (t.dep === 'mvt' ? 'vidéo' : t.dep === 'chr' ? 'chrono' : 'cellules') + '</td><td>' + fmt(t.splits[1]) + '</td><td>' + fmt(t.splits[5]) + '</td><td>' + fmt(r.F0) + '</td><td>' + fmt(r.V0) + '</td><td>' + fmt(r.Pmax, 1) + '</td><td>' + fmt(r.p.v) + '</td><td>' + fmt(r.RFmax && r.RFmax * 100, 1) + '</td><td>' + fmt(r.DRF && r.DRF * 100, 1) + '</td><td>' + fmt(r.o && r.o.FVimb, 0) + '</td></tr>'; }).join('') + '</table></div>';
+  if (P.length >= 2) { const a = P[0].pr, b = P[P.length - 1].pr; if (a.Pmax && b.Pmax) h += '<p class="note">Depuis le premier test (' + dFR(P[0].date) + ') : Pmax ' + (b.Pmax >= a.Pmax ? '+' : '') + fmt((b.Pmax / a.Pmax - 1) * 100, 1) + ' %, F0 ' + (b.F0 >= a.F0 ? '+' : '') + fmt((b.F0 / a.F0 - 1) * 100, 1) + ' %, V0 ' + (b.V0 >= a.V0 ? '+' : '') + fmt((b.V0 / a.V0 - 1) * 100, 1) + ' %.</p>'; }
+  $('pEvo').innerHTML = h;
+}
+function mini(P, nom, f, d, bas) {
+  const pts = P.map(t => [t, f(t)]).filter(x => x[1] != null && isFinite(x[1])); if (!pts.length) return '';
+  const W = 280, H = 96, L = 8, R = 8, T = 18, B = 16, vs = pts.map(x => x[1]), lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.15 || Math.abs(hi) * 0.05 || 1;
+  const X = i => L + (W - L - R) * (pts.length === 1 ? 0.5 : i / (pts.length - 1)), Y = v => T + (H - T - B) * (1 - (v - lo + pad) / (hi - lo + 2 * pad));
+  const last = pts[pts.length - 1][1], first = pts[0][1], bien = bas == null ? Math.abs(last - 100) <= Math.abs(first - 100) : bas ? last <= first : last >= first;
+  let s = '<div class="mini"><b>' + nom + '</b> <span class="' + (bien ? 'up' : 'down') + '" style="font-weight:700">' + fmt(last, d) + '</span><svg viewBox="0 0 ' + W + ' ' + H + '">';
+  if (bas == null) s += '<line x1="0" x2="' + W + '" y1="' + Y(100) + '" y2="' + Y(100) + '" stroke="#4ade80" stroke-dasharray="4 4" opacity=".6"/>';
+  s += '<path d="' + pts.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x[1]).toFixed(1)).join('') + '" fill="none" stroke="#3ad1e8" stroke-width="2"/>';
+  pts.forEach((x, i) => s += '<circle cx="' + X(i) + '" cy="' + Y(x[1]) + '" r="4" fill="' + (x[0].dep === 'mvt' ? '#3ad1e8' : '#0e1116') + '" stroke="#3ad1e8" stroke-width="2"><title>' + dFR(x[0].date) + ' : ' + fmt(x[1], d) + '</title></circle>');
+  s += '<text x="' + L + '" y="' + (H - 2) + '" font-size="10" fill="#8b98a8">' + dFR(pts[0][0].date) + '</text><text x="' + (W - R) + '" y="' + (H - 2) + '" font-size="10" fill="#8b98a8" text-anchor="end">' + dFR(pts[pts.length - 1][0].date) + '</text>';
+  return s + '</svg></div>';
+}
+
+/* Catégorie : sens donné par la pente (au-dessus de 100 % = plus orienté force que l'optimal), importance donnée par le temps à gagner */
+function categorie(o, d) {
+  if (o.gainProfil < 0.02) return ['Profil adapté à ' + d + ' m', 'Moins de 2 centièmes à gagner en corrigeant le profil : rien à corriger, tout passe par la puissance.', 'up', 'ok'];
+  return o.FVimb < 100 ? ['Déficit de force pour ' + d + ' m', 'Profil plus orienté vitesse que l\'optimal : il lui manque de la force horizontale au départ.', 'down', 'force']
+    : ['Déficit de vitesse pour ' + d + ' m', 'Profil plus orienté force que l\'optimal : il lui manque de la force à haute vitesse.', 'down', 'vitesse'];
+}
+/* ================= Pistes d'entraînement ================= */
+function rPistes(t, prev, T) {
+  const r = t.pr, d = +$('dist').value; let h = '<h2>Pistes d\'entraînement</h2>';
+  if (!r.F0) { $('pPistes').innerHTML = h + '<div class="warn">Il faut le poids et la taille pour proposer des pistes.</div>'; return; }
+  const o = r.o || optimal(r, d), lec = lecture(t), pc = k => (lec.lignes.find(l => l.k === k) || {}).pc, L = [];
+  const fai = k => pc(k) != null && pc(k) < 34;
+  // 1. Capacités : F0 ou V0 en retrait par rapport au groupe (Morin et Samozino 2016)
+  if (fai('F0') && !(pc('V0') < pc('F0'))) L.push({ prio: true, t: 'F0 en retrait (rang ' + pc('F0') + ' dans le groupe)', w: 'La force horizontale à basse vitesse limite la mise en action.',
+    l: ['Chariot lourd : charge qui fait perdre 50 à 70 % de la vitesse max, 10 à 20 m, récupération complète', 'Départs en côte, poussées (luge, partenaire)', 'Force des extenseurs de hanche et de genou : hip thrust lourd, squat ou trap bar à barre rapide'] });
+  if (fai('V0') && !(pc('F0') < pc('V0'))) L.push({ prio: true, t: 'V0 en retrait (rang ' + pc('V0') + ' dans le groupe)', w: 'Il perd sa capacité à produire de la force quand la vitesse monte.',
+    l: ['Sprints lancés à vitesse maximale, peu de répétitions, récupération complète', 'Chariot léger : perte de vitesse de 10 à 15 % au plus', 'Pliométrie réactive à contacts courts, raideur de cheville'] });
+  // 2. Efficacité mécanique : RFmax et DRF
+  if (fai('RFmax') || r.RFmax < 0.3) L.push({ prio: !L.length, t: 'Orientation de la force au départ : RFmax ' + fmt(r.RFmax * 100, 1) + ' %' + (pc('RFmax') != null ? ' (rang ' + pc('RFmax') + ')' : ''), w: 'Sur les premiers appuis, la force part trop vers le haut : c\'est souvent technique autant que physique.',
+    l: ['Départs 3 appuis et 2 points, corps penché, poussées longues', 'Chariot lourd sur 10 m', 'Marche et poussée de traîneau très lourd'] });
+  if (fai('DRF') || r.DRF < -0.085) L.push({ prio: !L.length, t: 'Orientation qui chute vite : DRF ' + fmt(r.DRF * 100, 1) + ' %' + (pc('DRF') != null ? ' (rang ' + pc('DRF') + ')' : ''), w: 'Il perd vite la capacité à pousser vers l\'avant quand la vitesse augmente.',
+    l: ['Accélérations progressives 30 à 40 m en gardant l\'inclinaison', 'Chariot moyen (perte de vitesse ≈ 30 %) sur 20 à 30 m', 'Gammes : appui actif sous le bassin, griffé'] });
+  // 3. Puissance : toujours
+  L.push({ prio: !L.length, t: 'Puissance horizontale (Pmax ' + fmt(r.Pmax, 1) + ' W/kg' + (pc('Pmax') != null ? ', rang ' + pc('Pmax') : '') + ')', w: 'Le temps sur l\'accélération dépend d\'abord de Pmax (Samozino, Morin et al. 2022). Ici, +5 % de Pmax ≈ −' + fmt(o.gainP5, 3) + ' s sur ' + d + ' m.',
+    l: ['Sprints courts à intensité maximale, récupération complète', 'Chariot à la charge de puissance optimale : ≈ 50 % de perte de vitesse (Cross et al., 2017)', 'Pliométrie horizontale (bonds, sauts enchaînés)'] });
+  // 4. Profil optimal (complément)
+  const cat = categorie(o, d)[3];
+  if (cat !== 'ok') L.push({ prio: false, t: 'Profil optimal pour ' + d + ' m : ' + (cat === 'force' ? 'déficit de force' : 'déficit de vitesse') + ' (' + fmt(o.FVimb, 0) + ' %)', w: 'Corriger le profil à puissance égale ferait gagner ≈ ' + fmt(o.gainProfil, 3) + ' s sur ' + d + ' m (modèle 2022).', l: [cat === 'force' ? 'Renforce les pistes F0 ci-dessus' : 'Renforce les pistes V0 ci-dessus'] });
+  if (prev && prev.pr && prev.pr.F0) {
+    const q = prev.pr, dF = (r.F0 / q.F0 - 1) * 100, dV = (r.V0 / q.V0 - 1) * 100;
+    if (dF < -5 || dV < -3) L.unshift({ prio: true, t: 'Baisse depuis le ' + dFR(prev.date) + ' (F0 ' + fmt(dF, 1) + ' %, V0 ' + fmt(dV, 1) + ' %)', w: 'À vérifier avant de conclure : fatigue, conditions du test, autre chronométrage ou autre départ.', l: ['Comparer la charge et le ressenti de la semaine du test', 'Refaire le test reposé, mêmes conditions', 'Ne pas changer le plan sur un seul test'] });
+  }
+  if (lec.n < 4) h += '<p class="note">Moins de 4 athlètes testés : la comparaison au groupe n\'est pas possible, les pistes reposent sur RFmax, DRF et Pmax.</p>';
+  h += L.map(x => '<div class="piste' + (x.prio ? ' prio' : '') + '"><h3>' + (x.prio ? '★ ' : '') + esc(x.t) + '</h3><div>' + esc(x.w) + '</div><ul>' + x.l.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul></div>').join('');
+  h += '<p class="src">Grille de lecture : Morin et Samozino, 2016 (interpréter le profil puissance-force-vitesse) ; méthode : Samozino et al., 2016 ; profil optimal : Samozino, Morin et al., 2022 ; charges de chariot : Cross et al., 2017. Pistes à croiser avec la période, la charge et le ressenti.</p>';
+  $('pPistes').innerHTML = h;
+}
+
+/* ================= Saisie d'un test ================= */
+$('sTemps').innerHTML = D5.map(d => '<label>' + d + ' m (s)<input id="s' + d + '" type="text" inputmode="decimal" step="0.01"></label>').join('');
+$('sDate').value = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+let saisie = null;
+$('bCalc').onclick = () => {
+  const sp = D5.map(d => num($('s' + d).value)), msg = [];
+  const pleins = sp.filter(x => x != null);
+  if (pleins.length < 3) msg.push('Il faut au moins 3 temps de passage.');
+  for (let i = 1, last = 0; i <= sp.length; i++) { const v = sp[i - 1]; if (v == null) continue; if (v <= last) msg.push('Les temps doivent augmenter : ' + D5[i - 1] + ' m.'); last = v; }
+  if (sp[0] != null && (sp[0] < 0.8 || sp[0] > 2.2)) msg.push('5 m = ' + fmt(sp[0]) + ' s : temps cumulé ? (pas un temps par tranche)');
+  const poids = num($('sPoids').value), taille = num($('sTaille').value);
+  if (!poids || poids < 30 || poids > 130) msg.push('Poids manquant ou invraisemblable.');
+  if (!taille || taille < 1.3 || taille > 2.1) msg.push('Taille en mètres (ex. 1,80).');
+  if (!$('sNom').value.trim()) msg.push('Nom de l\'athlète.');
+  if (msg.length) { $('sRes').innerHTML = '<div class="warn">' + msg.map(esc).join('<br>') + '</div>'; $('bSave').disabled = true; return; }
+  const t = { nom: $('sNom').value.trim(), date: $('sDate').value, poids, taille: Math.round(taille * 100), splits: sp, temp: num($('sTemp').value), alt: num($('sAlt').value), vent: num($('sVent').value), t0: num($('sCorr').value) || 0, dep: $('sDep').value };
+  t.pr = profil(t); const r = t.pr;
+  saisie = t;
+  $('sRes').innerHTML = '<div class="' + (r.p.rmse > 0.1 ? 'warn' : 'okb') + '">F0 ' + fmt(r.F0) + ' N/kg · V0 ' + fmt(r.V0) + ' m/s · Pmax ' + fmt(r.Pmax, 1) + ' W/kg · Vmax ' + fmt(r.p.v) + ' m/s · RFmax ' + fmt(r.RFmax * 100, 1) + ' % · DRF ' + fmt(r.DRF * 100, 1) + ' %' +
+    '<br>Écart moyen au modèle : ' + fmt(r.p.rmse * 100, 1) + ' cm' + (r.p.rmse > 0.1 ? '<br><b>Un temps semble faux : vérifie avant d\'enregistrer.</b>' : '') + (horsPlage(r).length ? '<br><b>Hors plages Morin et Samozino :</b> ' + horsPlage(r).map(esc).join(' ; ') + ' : vérifie le chronométrage.' : '') + '</div>';
+  $('bSave').disabled = false;
+};
+['sNom', 'sDate', 'sDep', 'sPoids', 'sTaille', 'sTemp', 'sAlt', 'sVent', 'sCorr', 's5', 's10', 's15', 's20', 's25', 's30'].forEach(id => $(id).addEventListener('input', () => { $('bSave').disabled = true; saisie = null; }));
+$('bSave').onclick = () => {
+  const t = saisie; if (!t) return; const r = t.pr, sp = {}; D5.forEach((d, i) => { if (t.splits[i] != null) sp[d] = t.splits[i]; });
+  $('bSave').disabled = true; $('bSave').textContent = 'Enregistrement…';
+  api({ op: 'save', test: { source: 'saisie', id: 'fv' + Date.now().toString(36), nom: t.nom, date: t.date, remarque: $('sRem').value.trim(), masse: t.poids, taille: t.taille / 100, temp: t.temp, splits: sp,
+    vmax: r.p.v, tau: r.p.tau, fv: { F0: r.F0, V0: r.V0, Pmax: r.Pmax, RFmax: r.RFmax, DRF: r.DRF, RF10: r.RF10 }, distance: r.p.dist, depart: t.dep, ralenti: 1, t0corr: t.t0, alt: t.alt, vent: t.vent, rmse: +r.p.rmse.toFixed(3), couverture: 100 } })
+    .then(d => { $('sRes').innerHTML += '<div class="okb">' + (d.deja ? 'Ce test était déjà enregistré.' : 'Test enregistré' + (d.nouveau ? ' : nouvel athlète ajouté.' : '.')) + '</div>'; $('bSave').textContent = 'Enregistrer le test'; planMsg(d.plan);
+      D5.forEach(x => $('s' + x).value = ''); $('sRem').value = ''; saisie = null; const nom = t.nom;
+      const nomOk = d.nom || nom; return charger().then(() => { if ([...$('ath').options].some(o => o.value === nomOk)) { $('ath').value = nomOk; majAth(); } onglet('profil'); }); })
+    .catch(e => { $('bSave').disabled = false; $('bSave').textContent = 'Enregistrer le test'; if (e.message !== 'SESSION') $('sRes').innerHTML += '<div class="warn">' + esc(e.message) + '</div>'; });
+};
+
+/* ================= Nouveau test : vidéo (piquets / plots) intégrée, ou saisie ================= */
+function planMsg(p) { if (!p) return; $('syncMsg').innerHTML = p.ok ? 'Plan d\'entraînement mis à jour : onglet « Profil FV (auto) » de <a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.titre) + '</a>.' : '<span class="warn" style="display:block">Plan d\'entraînement non mis à jour : ' + esc(p.msg) + '</span>'; }
+function mode(m) {
+  document.querySelectorAll('.mode [data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  $('mSaisie').hidden = m !== 'saisie'; $('mVideo').hidden = m === 'saisie';
+  if (m !== 'saisie') { const src = (m === 'piquets' ? 'piquets.html' : 'sprint.html') + '?embed=1' + ($('ath').value ? '&nom=' + encodeURIComponent($('ath').value) : '');
+    if (!$('fVid').src || $('fVid').dataset.m !== m) { $('fVid').dataset.m = m; $('fVid').src = src; } }
+  try { localStorage.setItem('fv_mode', m); } catch (e) {}
+}
+document.querySelectorAll('.mode [data-m]').forEach(b => b.onclick = () => mode(b.dataset.m));
+$('lienVid').onclick = e => { e.preventDefault(); onglet('saisie'); mode('piquets'); };
+window.addEventListener('message', e => {
+  if (e.source !== $('fVid').contentWindow || !e.data || !e.data.fv) return;
+  if (e.data.fv === 'h') $('fVid').style.height = Math.max(600, e.data.h + 20) + 'px';
+  if (e.data.fv === 'saved') charger().then(() => { if (e.data.nom && [...$('ath').options].some(o => o.value === e.data.nom)) { $('ath').value = e.data.nom; majAth(); } });
+});
+$('bSync').onclick = e => { e.preventDefault(); $('syncMsg').textContent = 'Mise à jour des plans en cours…';
+  api({ op: 'sync' }).then(d => { $('syncMsg').innerHTML = (d.detail || []).map(esc).join('<br>') || 'Rien à mettre à jour.'; }).catch(er => { if (er.message !== 'SESSION') $('syncMsg').innerHTML = '<span class="warn" style="display:block">' + esc(er.message) + '</span>'; }); };
+
+/* ================= Navigation, connexion, impression ================= */
+function onglet(n) {
+  if (n === 'saisie' && !$('fVid').dataset.m && $('mSaisie').hidden !== false) { let m = 'piquets'; try { m = localStorage.getItem('fv_mode') || m; } catch (e) {} mode(m); }
+  document.querySelectorAll('.tabs [data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === n));
+  document.querySelectorAll('section[data-p]').forEach(s => s.hidden = s.dataset.p !== n);
+}
+document.querySelectorAll('.tabs [data-t]').forEach(b => b.onclick = () => onglet(b.dataset.t));
+$('ath').onchange = majAth;
+$('sNom').addEventListener('change', () => { const a = ST.athletes.find(x => x.nom.toLowerCase() === $('sNom').value.trim().toLowerCase()); if (a) { if (a.poids && !$('sPoids').value) $('sPoids').value = String(a.poids).replace('.', ','); if (a.taille && !$('sTaille').value) $('sTaille').value = (a.taille / 100).toFixed(2).replace('.', ','); } }); $('test').onchange = rendre; $('dist').onchange = rendre;
+$('bPdf').onclick = () => { const c = document.querySelector('.tabs [aria-selected=true]').dataset.t; window.print(); onglet(c); };
+function montrerLogin(m) {
+  $('login').hidden = false; $('choix').hidden = true; ['pProfil', 'pEvo', 'pPistes', 'pSaisie'].forEach(id => $(id).hidden = true);
+  if (!FV_API_URL) { $('urlBox').hidden = false; $('curl').value = apiUrl(); if (!apiUrl()) $('urlBox').open = true; }
+  try { $('cmail').value = $('cmail').value || localStorage.getItem('fv_email') || ''; } catch (e) {}
+  $('loginMsg').textContent = m || '';
+}
+const etapeCode = on => { $('codeBox').hidden = !on; $('bLogin').hidden = !on; $('bEnvoi').hidden = on; $('bDeja').hidden = on; $('bRenvoi').hidden = !on; if (on) $('ccode').focus(); };
+function prepare() {          // adresse du script et adresse mail valides ?
+  if (!FV_API_URL) { const u = $('curl').value.trim(); if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) { $('urlBox').hidden = false; $('urlBox').open = true; $('loginMsg').textContent = 'Adresse du script incorrecte : elle commence par https://script.google.com/macros/s/ et finit par /exec.'; return null; } try { localStorage.setItem('fv_api', u); } catch (e) {} }
+  const m = $('cmail').value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) { $('loginMsg').textContent = 'Adresse mail invalide.'; $('cmail').focus(); return null; }
+  try { localStorage.setItem('fv_email', m); } catch (e) {}
+  return m;
+}
+const envoyer = () => { const m = prepare(); if (!m) return; $('bEnvoi').disabled = $('bRenvoi').disabled = true; $('loginMsg').textContent = 'Envoi du code…';
+  api({ op: 'envoyerCode', email: m }).then(() => { $('loginMsg').textContent = 'Code envoyé à ' + m + '. Regarde tes mails (et les spams).'; etapeCode(true); })
+    .catch(e => { $('loginMsg').textContent = e.message === 'SESSION' ? '' : e.message; }).finally(() => { $('bEnvoi').disabled = $('bRenvoi').disabled = false; }); };
+$('bEnvoi').onclick = envoyer; $('bRenvoi').onclick = envoyer;
+$('bDeja').onclick = () => { if (prepare()) { $('loginMsg').textContent = ''; etapeCode(true); } };
+$('bLogin').onclick = () => { const m = prepare(), c = $('ccode').value.trim(); if (!m) return; if (!c) { $('ccode').focus(); return; }
+  $('bLogin').disabled = true;
+  api({ op: 'login', email: m, code: c }).then(d => { tok(d.token); $('ccode').value = ''; $('login').hidden = true; onglet('profil'); return charger(); })
+    .catch(e => { $('loginMsg').textContent = e.message; }).finally(() => $('bLogin').disabled = false); };
+$('ccode').addEventListener('keydown', e => { if (e.key === 'Enter') $('bLogin').click(); });
+if (tok() && apiUrl()) { onglet('profil'); charger(); } else montrerLogin();
+try { const q = new URLSearchParams(location.search).get('nom'); if (q) $('sNom').value = q; } catch (e) {}
+window.__FV = { ST, profil, optimal, ajuste, tempsSim };
+}
+</script>
+</body>
+</html>

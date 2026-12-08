@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprint · méthode piquets</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1116;--card:#161b22;--ink:#e6edf3;--soft:#8b98a8;--line:#2a313b;--piste:#3ad1e8;--rouge:#ff8a3d;--ok:#4ade80;--err:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;font-stretch:condensed}
+.top{background:linear-gradient(180deg,#121820,#0e1116);border-bottom:1px solid var(--line);padding:18px max(4vw,16px) 20px}
+.top h1{margin:0;font-size:34px;line-height:1.05;font-weight:800}.top p{margin:6px 0 0;color:var(--soft);max-width:62ch}
+.top nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.top nav a{color:var(--piste);font-weight:600;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px}
+.wrap{max-width:820px;margin:0 auto;padding:16px max(3vw,12px) 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.card h2{margin:0 0 8px;font-size:24px;display:flex;align-items:center;gap:10px}
+.card h2 i{font-style:normal;background:var(--piste);color:#062028;border-radius:10px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-size:18px}
+.card.off{opacity:.45;pointer-events:none}.lock{display:none;font-weight:600;color:var(--rouge);margin:0 0 6px}.card.off .lock{display:block}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-size:14px;color:var(--soft)}
+input,select{width:100%;margin-top:4px;padding:10px 12px;font:inherit;font-size:16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+button,.btnl{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 16px;min-height:44px;cursor:pointer;background:var(--line);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.p{background:var(--piste);color:#062028}button.r{background:var(--rouge);color:#2a1200}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--rouge);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+.warn{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.35);color:#ffc2c2;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.okb{background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.3);color:#b8f5cf;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.pick{display:flex;align-items:center;gap:12px;padding:16px;border-radius:16px;background:var(--rouge);color:#2a1200;cursor:pointer}
+.pick b{display:block;font-size:19px}.pick small{display:block;font-size:14px;opacity:.9}.pick.ok{background:var(--ok);color:#06240f}.pick:focus-within{outline:3px solid var(--piste)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+.stage{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;background:#000}.stage canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+.frow{display:flex;align-items:center;gap:6px;margin-top:10px}.frow input{flex:1;margin:0;padding:0;accent-color:var(--piste);height:32px}.frow button{min-width:46px;padding:0 8px}
+.ev td button{min-height:36px;padding:6px 10px}.ev tr.cur td{background:rgba(58,209,232,.1)}.val{color:var(--ok);font-weight:700}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.kv div{background:var(--bg);border-radius:12px;padding:8px 10px}.kv span{display:block;font-size:13px;color:var(--soft)}.kv b{font-family:"Barlow Condensed";font-size:26px}
+.schema{width:100%;height:auto;margin-top:10px;background:#0b0e13;border-radius:12px}
+.proto ol{margin:6px 0 0;padding-left:22px}.proto li{margin:4px 0}
+#story{max-width:420px;margin:10px auto 0;border-radius:14px;overflow:hidden;background:#000}#story canvas{display:block;width:100%;height:auto}
+.save{margin-top:16px;padding:14px;border-radius:14px;background:var(--bg)}.save h3,.card h3{margin:14px 0 4px}
+@media print{body{background:#fff;color:#000}.top nav,.noprint,.card:not(#s0){display:none!important}.card{border:0;background:#fff}#s0 *{color:#000!important}.schema{background:#fff}th,td{border-color:#999}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>
+/* Intégration dans l'appli Profil force-vitesse (fv.html) : ?embed=1 cache l'en-tête, transmet la hauteur et signale les enregistrements */
+(function () { if (!new URLSearchParams(location.search).has('embed')) return; document.documentElement.classList.add('embed');
+  const b = document.createElement('base'); b.target = '_parent'; document.head.appendChild(b);
+  const cible = (/^https?:/.test(location.origin) ? location.origin : '*'), h = () => parent.postMessage({ fv: 'h', h: document.documentElement.scrollHeight }, cible);
+  window.addEventListener('load', () => { h(); new ResizeObserver(h).observe(document.body); }); })();
+window.fvSignal = m => { try { if (window.parent !== window) parent.postMessage(Object.assign({ fv: 'saved' }, m), (/^https?:/.test(location.origin) ? location.origin : '*')); } catch (e) {} };
+</script>
+<style>.embed .noembed{display:none}.embed .top{display:none}.embed body{background:transparent}.embed .wrap{padding-top:0}</style>
+</head>
+<body>
+<header class="top">
+  <h1>Sprint · méthode piquets</h1>
+  <p>Caméra sur un point fixe qui tourne pour suivre l'athlète. Les piquets sont décalés pour que, vus depuis la caméra, ils s'alignent sur l'athlète exactement à 5, 10… 30 m. On pointe chaque passage image par image ; l'appli sort les temps, le profil force-vitesse, la cinématique et la vidéo prête à poster.</p>
+  <nav><a href="sprint.html">Analyse vidéo (caméra fixe, plots)</a><a href="fv.html">Profil force-vitesse</a></nav>
+</header>
+<main class="wrap">
+
+<!-- ================= 0. PROTOCOLE ================= -->
+<section class="card proto" id="s0">
+  <h2><i>0</i>Le protocole</h2>
+  <p class="note">Règle les distances de ton installation : l'appli calcule où planter chaque piquet. Protocole ACLAM par défaut : caméra à <b>15 m</b> de la ligne des piquets (20 m en test lancé), piquets sur la ligne du couloir côté caméra, athlète au milieu du couloir suivant (<b>0,50 m</b> avec des couloirs de 1 m, 0,61 m avec des couloirs de 1,22 m). Mesure sur place et ajuste : les positions se recalculent.</p>
+  <div class="g2">
+    <label>Type de test<select id="pType"><option value="arr">Départ arrêté (profil F-V)</option><option value="lan">Lancé (vitesse max)</option></select></label>
+    <label id="lElan" hidden>Élan avant la zone (m)<input id="pElan" type="number" inputmode="decimal" value="20" step="5"></label>
+    <label><span id="lD">Distance du test (m)</span><select id="pD"><option>20</option><option selected>30</option><option>40</option><option>50</option><option>60</option></select></label>
+    <label>Un piquet tous les (m)<select id="pPas"><option selected>5</option><option>10</option></select></label>
+    <label>Caméra → ligne des piquets (m)<input id="pDp" type="number" inputmode="decimal" value="15" step="0.5"></label>
+    <label>Piquets → ligne de course (m)<input id="pE" type="number" inputmode="decimal" value="0.5" step="0.05"></label>
+  </div>
+  <svg class="schema" id="schema" viewBox="0 0 800 330" role="img" aria-label="Schéma d'installation : piste, piquets, ligne de course et caméra"></svg>
+  <div class="scroll"><table id="pTab"></table></div>
+  <div id="pAlerte"></div>
+  <h3>Installation, dans l'ordre</h3>
+  <ol id="pEtapes"></ol>
+  <h3>Réglages iPhone</h3>
+  <ol>
+    <li>Appareil photo → <b>Ralenti</b>, <b>240 i/s</b> (Réglages → Appareil photo → Enregistrer au ralenti → 1080p à 240 i/s). 120 i/s acceptable.</li>
+    <li>Objectif <b>×1</b>, en <b>paysage</b>. Verrouille l'exposition (appui long sur l'image) pour éviter les variations de luminosité en tournant.</li>
+    <li>Téléphone sur <b>trépied avec rotule panoramique</b> : il tourne, il ne se déplace pas. Hauteur libre (le bassin de l'athlète est idéal) : seule la position au sol compte.</li>
+    <li>Lance l'enregistrement 2 s avant le départ ; suis l'athlète en tournant doucement jusqu'après le dernier piquet. Tous les piquets doivent passer dans l'image au moment où l'athlète les croise.</li>
+  </ol>
+  <h3>Règles de mesure</h3>
+  <ol>
+    <li><b>Départ</b> : le chrono part au <b>premier mouvement</b> (méthode Morin et Samozino), départ arrêté 3 appuis ou debout, toujours le même.</li>
+    <li><b>Passage</b> : la <b>première image où le bassin (hanche) a dépassé le piquet</b>.</li>
+    <li>Piquets <b>bien verticaux</b> et alignés au cordeau ; un piquet penché fausse le passage.</li>
+    <li>L'athlète court <b>sur la ligne de course</b> marquée (milieu du couloir). S'il dérive de 20 cm, l'erreur grimpe aux extrémités : voir la colonne « 20 cm d'écart ».</li>
+    <li>Si les distances mesurées le jour du test diffèrent du prévu, corrige-les dans « Géométrie réelle » (étape 3) <b>avant</b> d'enregistrer ou d'envoyer au plan.</li>
+  </ol>
+  <div class="row noprint"><button id="bPrint">Imprimer le protocole</button></div>
+</section>
+
+<!-- ================= 1. VIDÉO ================= -->
+<section class="card" id="s1">
+  <h2><i>1</i>La vidéo</h2>
+  <label class="pick" for="file"><span style="font-size:30px">🎥</span><span><b id="pickT">Choisir la vidéo</b><small id="pickS">Ralenti iPhone 240 ou 120 i/s, filmé selon le protocole.</small></span></label>
+  <input type="file" id="file" accept="video/*,.mov,.mp4" class="vh">
+  <div class="g2" style="margin-top:10px">
+    <label>Athlète<input id="nom" list="listeAth" autocomplete="off" placeholder="Nom"></label>
+    <label>Date du test<input type="date" id="dTest"></label>
+    <label>Masse (kg)<input id="masse" type="number" inputmode="decimal" step="0.1"></label>
+    <label>Taille (m)<input id="taille" type="number" inputmode="decimal" step="0.01" placeholder="1,80"></label>
+    <label>Température (°C)<input id="temp" type="number" inputmode="decimal" value="18"></label>
+    <label>Remarque<input id="rem" placeholder="essai 2, pointes, salle…"></label>
+  </div>
+  <datalist id="listeAth"></datalist>
+  <video id="vid" playsinline muted preload="auto" style="position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+  <p class="note" id="vinfo"></p>
+</section>
+
+<!-- ================= 2. POINTAGE ================= -->
+<section class="card off" id="s2">
+  <p class="lock">🔒 Choisis d'abord la vidéo.</p>
+  <h2><i>2</i>Pointer les passages</h2>
+  <p class="note" id="pInfo">Va à l'image du premier mouvement et valide. L'appli saute ensuite près de chaque piquet : ajuste image par image jusqu'à la première image où le bassin a dépassé le piquet.</p>
+  <div class="stage"><canvas id="cv"></canvas></div>
+  <div class="frow"><button data-dk="-10">−10</button><button data-dk="-1" aria-label="Image précédente">◀</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Parcourir la vidéo"><button data-dk="1" aria-label="Image suivante">▶</button><button data-dk="10">+10</button></div>
+  <p class="note" id="imgInfo"></p>
+  <div class="row"><button class="r" id="bIci" style="flex:1">Valider : <span id="evNom">départ</span></button><button id="bZoom">Zoom ×2</button></div>
+  <div class="scroll"><table class="ev" id="evList"></table></div>
+  <div class="row"><button class="p" id="bCalc" disabled>Calculer</button></div>
+  <p class="note" id="evMsg"></p>
+</section>
+
+<!-- ================= 3. RÉSULTATS ================= -->
+<section class="card off" id="s3">
+  <p class="lock">🔒 Pointe d'abord le départ et au moins 3 piquets.</p>
+  <h2><i>3</i>Les résultats</h2>
+  <div id="story"><canvas id="sc" width="1080" height="1920"></canvas></div>
+  <div class="row" style="justify-content:center"><button class="p" id="bPlay">▶ Lire</button>
+    <select id="vitL" style="width:auto;margin:0" aria-label="Vitesse de lecture"><option value="0.25">×1/4</option><option value="0.5" selected>×1/2</option><option value="1">Temps réel</option></select>
+    <button class="r" id="bExport">Exporter la vidéo</button></div>
+  <p class="note" id="expMsg" style="text-align:center"></p>
+  <div id="qual"></div>
+  <div class="save" id="geoBox">
+    <h3>Géométrie réelle de l'installation</h3>
+    <p class="note">Si la caméra ou la ligne de course de l'athlète n'étaient pas exactement à la distance prévue, tous les passages sont décalés (surtout le 5 m et le 30 m) et V0 / F0 sont faussés. Mesure sur place et corrige ici : les piquets restent où ils sont, l'appli recalcule la distance réelle de chaque passage.</p>
+    <div class="g2"><label>Caméra → ligne des piquets, mesuré (m)<input id="gDp" type="number" inputmode="decimal" step="0.1"></label><label>Piquets → ligne de course réelle (m)<input id="gE" type="number" inputmode="decimal" step="0.05"></label></div>
+    <div class="row"><button id="bGeo">Recalculer avec cette géométrie</button></div>
+  </div>
+  <h3>Temps de passage</h3>
+  <div class="scroll"><table id="tSplits"></table></div>
+  <div class="fvOnly"><h3>Profil force-vitesse (Morin & Samozino)</h3>
+  <div class="kv" id="kvFV"></div></div>
+  <h3>Cinématique de la course</h3>
+  <div class="kv" id="kvCin"></div>
+  <div class="scroll"><table id="tCin"></table></div>
+  <h3>Foulées (squelette)</h3>
+  <p class="note">L'IA repère les pieds sur chaque image entre le départ et le dernier piquet : appuis, temps de contact et d'envol, fréquence, longueur de pas. Il faut internet (modèle ≈ 9 Mo chargé une fois) ; compte environ 1 minute.</p>
+  <div class="row"><button class="p" id="bPose">Analyser les foulées</button></div>
+  <p class="note" id="poseMsg"></p>
+  <div id="foulees"></div>
+  <div class="save">
+    <h3>Enregistrer dans l'appli Profil force-vitesse</h3>
+    <div id="loginBox" hidden>
+      <p class="note">Connexion de l'appli Profil force-vitesse : ton adresse mail et le code reçu par mail.</p>
+      <div class="g2"><label>Adresse mail<input id="cmail" type="email" inputmode="email" autocomplete="email"></label><label>Code<input id="ccode" inputmode="numeric" autocomplete="one-time-code" placeholder="6 chiffres"></label></div>
+      <div class="row"><button id="bEnvoi">Recevoir mon code</button><button class="p" id="bLogin">Se connecter</button></div>
+    </div>
+    <div class="row"><button class="r" id="bSave">Enregistrer le test</button><a class="btnl noembed" href="fv.html">Ouvrir l'appli FV</a></div>
+    <p class="note" id="saveMsg"></p>
+  </div>
+  <div class="save" id="planBox">
+    <h3>Envoyer dans le plan d'entraînement</h3>
+    <p class="note" id="planTxt"></p>
+    <div class="row"><button class="p" id="bPlan">Choisir la colonne du plan</button></div>
+    <div id="planCols"></div>
+    <p class="note" id="planMsg"></p>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (x, d = 2) => x == null || !isFinite(x) ? '–' : x.toFixed(d).replace('.', ',');
+const num = id => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) ? v : null; };
+const on = (id, b = true) => $(id).classList.toggle('off', !b);
+
+/* =================== 0. PROTOCOLE : positions des piquets =================== */
+// Caméra au milieu du test (abscisse M), à Dp de la ligne des piquets ; ligne de course à Dp + e.
+// Le rayon caméra → piquet coupe la ligne de course à la distance d quand le piquet est en M + (d − M)·Dp/(Dp + e).
+function protocole() {
+  const lance = $('pType').value === 'lan', E = lance ? Math.max(0, num('pElan') ?? 20) : 0;
+  $('lElan').hidden = !lance; $('lD').textContent = lance ? 'Zone chronométrée (m)' : 'Distance du test (m)';
+  const D = +$('pD').value, pas = +$('pPas').value, Dp = num('pDp') || 10, e = num('pE') ?? 0.6, M = D / 2, k = Dp / (Dp + e);
+  const L = []; for (let d = lance ? 0 : pas; d <= D + 1e-9; d += pas) L.push(d);
+  const pos = d => E + M + (d - M) * k;                                           // abscisse depuis la ligne de départ
+  const vTyp = d => lance ? 9.5 : 9 * (1 - Math.exp(-(0.6 + d / 7.5) / 1.1));     // vitesse typique pour chiffrer l'erreur
+  const err = d => 0.2 * Math.abs(d - M) / (Dp + e);                              // 20 cm de dérive latérale → erreur en m
+  const nomD = d => lance ? (d === 0 ? 'Entrée de zone (' + E + ' m)' : 'Zone ' + d + ' m (' + (E + d) + ' m)') : d + ' m';
+  $('pTab').innerHTML = '<tr><th>Passage</th><th>Piquet à</th><th>Angle de vue</th><th>20 cm d\'écart</th></tr>' +
+    L.map(d => '<tr><td>' + nomD(d) + '</td><td><b>' + fmt(pos(d), 2) + ' m</b></td><td>' + Math.round(Math.atan(Math.abs(d - M) / (Dp + e)) * 180 / Math.PI) + '°</td><td>' + fmt(err(d) * 100, 0) + ' cm ≈ ' + fmt(err(d) / vTyp(d) * 1000, 0) + ' ms</td></tr>').join('') +
+    '<tr><td>Caméra</td><td><b>' + fmt(E + M, 1) + ' m</b></td><td colspan="2">à ' + fmt(Dp, 1) + ' m de la ligne des piquets</td></tr>';
+  const pire = Math.max(...L.map(d => err(d) / vTyp(d))), errV = 0.2 / (Dp + e);   // lancé : 20 cm de dérive changent la zone de 0,2·D/(Dp+e)
+  if (lance) $('pAlerte').innerHTML = '<div class="' + (errV > 0.01 ? 'warn' : 'okb') + '">Test lancé : une dérive de 20 cm de l\'athlète fausse la vitesse de ' + fmt(errV * 100, 1) + ' % (≈ ' + fmt(errV * 9.5, 2) + ' m/s à 9,5 m/s), quelle que soit la longueur de zone. ' + (errV > 0.01 ? 'Pour descendre sous 1 %, mets la caméra à ' + fmt(20 - e, 0) + ' m des piquets ou plus.' : 'Géométrie correcte.') + '</div>';
+  else $('pAlerte').innerHTML = pire > 0.03 ? '<div class="warn">Aux extrémités, une dérive de 20 cm de l\'athlète coûte jusqu\'à ' + fmt(pire * 1000, 0) + ' ms. Recule la caméra (≥ ' + fmt(D / 3, 0) + ' m conseillé pour ' + D + ' m) ou impose une ligne de course stricte (milieu de couloir marqué).</div>'
+    : '<div class="okb">Géométrie correcte : erreur maximale ≈ ' + fmt(pire * 1000, 0) + ' ms pour 20 cm de dérive.</div>';
+  $('pEtapes').innerHTML = [
+    lance ? 'Trace la <b>ligne de course</b> (milieu du couloir) de la ligne de départ jusqu\'à ' + (E + D) + ' m : ' + E + ' m d\'élan, puis ' + D + ' m chronométrés. Départ debout, montée en vitesse progressive, vitesse max atteinte à l\'entrée de zone.'
+      : 'Trace la <b>ligne de course</b> : le milieu du couloir de l\'athlète, de 0 à ' + D + ' m. Ligne de départ à 0 m.',
+    'Trace la <b>ligne des piquets</b>, parallèle, côté caméra, à <b>' + fmt(e, 2) + ' m</b> de la ligne de course (piquets posés sur la ligne du couloir, athlète au milieu du couloir : 0,50 m avec des couloirs de 1 m, 0,61 m avec des couloirs de 1,22 m).',
+    'Plante un piquet sur cette ligne à chaque distance du tableau (mesure depuis l\'alignement de la ligne de départ, au décamètre).',
+    'Place la caméra en face de <b>' + fmt(E + M, 1) + ' m</b>, à <b>' + fmt(Dp, 1) + ' m</b> de la ligne des piquets, perpendiculairement (triangle 3-4-5 ou décamètre en diagonale).',
+    '<b>Marque la ligne de course</b> (bande ou mini-plots plats au milieu du couloir) et donne la consigne : courir dessus du départ au dernier piquet.',
+    '<b>Mesure au décamètre</b> caméra → ligne des piquets et piquets → ligne de course, et entre les vraies valeurs ici. 40 cm d\'erreur sur la ligne de course faussent V0 d\'environ 0,7 m/s et F0 d\'environ 1 N/kg.',
+    'Contrôle : depuis l\'objectif, le piquet du milieu doit cacher le point de la ligne de course à ' + fmt(E + M, 1) + ' m. Un aide se place sur la ligne de course à ' + (E + L[0]) + ' m : vu depuis la caméra, il doit être pile derrière le premier piquet.'
+  ].map(t => '<li>' + t + '</li>').join('');
+  // schéma
+  const W = 800, x0 = 40, DT = E + D, sx = (W - 80) / DT, yC = 50, yP = 170, yCam = 300;
+  let s = '<rect x="' + (x0 - 10) + '" y="' + (yC - 34) + '" width="' + (DT * sx + 20) + '" height="74" rx="10" fill="#7a3b26" opacity=".55"/>' +
+    '<line x1="' + x0 + '" y1="' + yC + '" x2="' + (x0 + DT * sx) + '" y2="' + yC + '" stroke="#3ad1e8" stroke-width="3" stroke-dasharray="10 6"/>' +
+    '<text x="' + (x0 + DT * sx) + '" y="' + (yC - 14) + '" fill="#3ad1e8" font-size="15" text-anchor="end">ligne de course</text>' +
+    (lance ? '<rect x="' + (x0 + E * sx) + '" y="' + (yC - 30) + '" width="' + (D * sx) + '" height="60" fill="#3ad1e8" opacity=".12"/><text x="' + (x0 + E * sx / 2) + '" y="' + (yC + 24) + '" fill="#8b98a8" font-size="14" text-anchor="middle">élan ' + E + ' m</text>' : '') +
+    '<line x1="' + x0 + '" y1="' + (yC - 30) + '" x2="' + x0 + '" y2="' + (yC + 30) + '" stroke="#fff" stroke-width="4"/><text x="' + x0 + '" y="' + (yC + 52) + '" fill="#fff" font-size="15" text-anchor="middle">0</text>' +
+    '<line x1="' + x0 + '" y1="' + yP + '" x2="' + (x0 + DT * sx) + '" y2="' + yP + '" stroke="#8b98a8" stroke-width="1.5"/>';
+  const cx = x0 + (E + M) * sx;
+  L.forEach(d => { const px = x0 + pos(d) * sx, tx = x0 + (E + d) * sx;
+    s += '<line x1="' + cx + '" y1="' + yCam + '" x2="' + tx + '" y2="' + yC + '" stroke="#ff8a3d" stroke-width="1" opacity=".6"/>' +
+      '<circle cx="' + px + '" cy="' + yP + '" r="7" fill="#ff6b6b" stroke="#fff" stroke-width="2"/>' +
+      '<text x="' + px + '" y="' + (yP + 30) + '" fill="#e6edf3" font-size="14" text-anchor="middle">' + fmt(pos(d), 2) + '</text>' +
+      '<text x="' + tx + '" y="' + (yC - 40 + 4) + '" fill="#e6edf3" font-size="14" text-anchor="middle">' + (E + d) + ' m</text>'; });
+  s += '<rect x="' + (cx - 14) + '" y="' + (yCam - 10) + '" width="28" height="20" rx="4" fill="#3ad1e8"/><text x="' + (cx + 22) + '" y="' + (yCam + 6) + '" fill="#3ad1e8" font-size="15">caméra (pivote sur place)</text>' +
+    '<line x1="' + (cx - 40) + '" y1="' + yP + '" x2="' + (cx - 40) + '" y2="' + yCam + '" stroke="#8b98a8" stroke-dasharray="4 4"/><text x="' + (cx - 46) + '" y="' + ((yP + yCam) / 2) + '" fill="#8b98a8" font-size="14" text-anchor="end">' + fmt(Dp, 1) + ' m</text>' +
+    '<text x="' + (x0 + 4) + '" y="' + (yP - 12) + '" fill="#8b98a8" font-size="14">ligne des piquets (' + fmt(e, 2) + ' m avant la ligne de course)</text>';
+  $('schema').innerHTML = s;
+  P.proto = { D, pas, Dp, e, M, L, pos: L.map(pos), lance, E };
+  try { localStorage.setItem('pq_proto2', JSON.stringify({ D, pas, Dp, e, type: $('pType').value, E })); } catch (er) {}
+  if (EV) majEvenements();
+}
+const P = {};                    // état général
+let EV = null;                   // événements à pointer
+try { const q = JSON.parse(localStorage.getItem('pq_proto2') || 'null'); if (q) { $('pD').value = q.D; $('pPas').value = q.pas; $('pDp').value = q.Dp; $('pE').value = q.e; if (q.type) $('pType').value = q.type; if (q.E != null) $('pElan').value = q.E; } } catch (e) {}
+['pD', 'pPas', 'pDp', 'pE', 'pType', 'pElan'].forEach(id => $(id).addEventListener('input', protocole));
+$('pType').addEventListener('change', () => { const v = num('pDp'), l = $('pType').value === 'lan';   // défaut 15 m (arrêté) / 20 m (lancé), sauf réglage perso
+  if (l && v === 15) $('pDp').value = 20; if (!l && v === 20) $('pDp').value = 15; protocole(); });
+$('bPrint').onclick = () => window.print();
+protocole();
+
+/* =================== 1. VIDÉO =================== */
+const vid = $('vid'), cv = $('cv'), ctx = cv.getContext('2d');
+let VW = 0, VH = 0;
+const seek = t => new Promise(res => { let fini = false; const done = () => { if (fini) return; fini = true; vid.removeEventListener('seeked', done); requestAnimationFrame(() => res()); }; vid.addEventListener('seeked', done); setTimeout(done, 4000); vid.currentTime = Math.min(Math.max(0, t), vid.duration - 0.001); });
+const attendre = (ev, ms) => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('TEMPS')), ms);
+  vid.addEventListener(ev, () => { clearTimeout(t); res(); }, { once: true }); vid.addEventListener('error', () => { clearTimeout(t); rej(new Error('FORMAT')); }, { once: true }); });
+async function cadence() {
+  if (!('requestVideoFrameCallback' in vid)) return null;
+  const T = []; vid.currentTime = 0; vid.playbackRate = 0.1;
+  await new Promise(res => { const cb = (n, m) => { T.push(m.mediaTime); if (T.length >= 14) return res(); vid.requestVideoFrameCallback(cb); };
+    vid.requestVideoFrameCallback(cb); vid.play().catch(res); setTimeout(res, 3000); });
+  vid.pause(); vid.playbackRate = 1;
+  const d = T.slice(1).map((t, i) => t - T[i]).filter(x => x > 0).sort((a, b) => a - b);
+  return d.length >= 4 ? 1 / d[d.length >> 1] : null;
+}
+const FPS = () => P.fps || 30;                                       // images par seconde réelles
+const tImg = k => (k + 0.5) / FPS();                                 // instant (dans le fichier) du milieu de l'image k
+const nImg = () => Math.floor(vid.duration * FPS());
+$('file').onchange = async () => {
+  const f = $('file').files[0]; if (!f) return;
+  $('vinfo').className = 'note'; $('vinfo').textContent = 'Chargement de la vidéo…'; $('pickT').textContent = f.name; $('pickS').textContent = 'Chargement…';
+  try {
+    vid.src = URL.createObjectURL(f); vid.load(); await attendre('loadedmetadata', 20000);
+    try { await vid.play(); vid.pause(); } catch (e) {}
+    if (!vid.videoWidth) await attendre('loadeddata', 10000);
+    if (!vid.videoWidth) throw new Error('FORMAT');
+  } catch (e) {
+    $('vinfo').className = 'note warn'; $('pickT').textContent = 'Choisir une autre vidéo';
+    $('vinfo').textContent = e.message === 'TEMPS' ? 'La vidéo met trop de temps à charger : raccourcis-la (1 s avant le départ, coupe après le dernier piquet).' : 'Ce navigateur ne lit pas cette vidéo. Sur iPhone, ouvre la page dans Safari.'; return;
+  }
+  const fps = await cadence().catch(() => null);
+  P.fps = fps && fps > 20 ? Math.round(fps) : 30;
+  VW = vid.videoWidth; VH = vid.videoHeight; cv.width = Math.min(VW, 1280); cv.height = Math.round(cv.width * VH / VW);
+  $('pickT').textContent = '✓ ' + f.name; $('pickS').textContent = 'Toucher pour changer de vidéo'; document.querySelector('.pick').classList.add('ok');
+  $('vinfo').innerHTML = 'Vidéo ' + VW + ' × ' + VH + ', ' + fmt(vid.duration, 1) + ' s, <b>' + P.fps + ' images/s</b> (1 image = ' + fmt(1000 / P.fps, 1) + ' ms).' +
+    (P.fps < 100 ? ' <span style="color:var(--rouge)">Moins de 100 i/s : chaque passage a une marge de ± ' + fmt(500 / P.fps, 0) + ' ms. Filme en ralenti 240 i/s.</span>' : '') +
+    (vid.duration * P.fps > 0 && P.fps > 90 && vid.duration > 20 ? ' Durée longue pour un ralenti : si la vidéo est lue au ralenti (exportée « ralentie »), les temps seront faux.' : '');
+  EV = null; P.res = null; P.k = 0; P.zoom = null; majEvenements(); on('s2'); on('s3', false);
+  await voir(Math.round(0.3 * FPS())); $('s2').scrollIntoView({ behavior: 'smooth' });
+};
+
+/* =================== 2. POINTAGE =================== */
+function majEvenements() {
+  const sig = [P.proto.lance, P.proto.E, P.proto.D, P.proto.pas].join('|'), avant = EV && EV.sig === sig ? EV.ok : {};   // autre protocole : on repart de zéro
+  const pr = P.proto;
+  EV = { liste: pr.lance ? [{ k: 'dep', nom: 'entrée de zone (piquet ' + pr.E + ' m)', d: 0 }].concat(pr.L.filter(d => d > 0).map(d => ({ k: 'd' + d, nom: 'zone ' + d + ' m', d })))
+    : [{ k: 'dep', nom: 'départ (1er mouvement)', d: 0 }].concat(pr.L.map(d => ({ k: 'd' + d, nom: d + ' m', d }))), ok: {}, cur: 'dep' };
+  EV.sig = sig; EV.liste.forEach(e => { if (avant[e.k] != null) EV.ok[e.k] = avant[e.k]; });
+  EV.cur = (EV.liste.find(e => EV.ok[e.k] == null) || EV.liste[0]).k; listeEv();
+}
+const tEv = k => EV.ok[k] == null || EV.ok.dep == null ? null : (EV.ok[k] - EV.ok.dep) / FPS();
+function listeEv() {
+  const e = EV.liste.find(x => x.k === EV.cur); $('evNom').textContent = e.nom;
+  $('evList').innerHTML = '<tr><th>Événement</th><th>Image</th><th>Temps</th><th></th></tr>' + EV.liste.map(x => '<tr class="' + (x.k === EV.cur ? 'cur' : '') + '"><td>' + (x.d ? 'Piquet ' : '') + x.nom + '</td><td>' + (EV.ok[x.k] != null ? '<span class="val">' + EV.ok[x.k] + '</span>' : '–') + '</td><td>' + (x.d && tEv(x.k) != null ? fmt(tEv(x.k), 3) + ' s' : '') + '</td><td><button data-ek="' + x.k + '">' + (EV.ok[x.k] != null ? 'Revoir' : 'Pointer') + '</button></td></tr>').join('');
+  $('evList').querySelectorAll('[data-ek]').forEach(b => b.onclick = () => choisir(b.dataset.ek));
+  const n = EV.liste.filter(x => x.d && EV.ok[x.k] != null).length;
+  const lance = P.proto.lance; $('bCalc').disabled = !(EV.ok.dep != null && n >= (lance ? 1 : 3));
+  if (lance) { $('evMsg').textContent = EV.ok.dep == null ? 'Commence par l\'entrée de zone : la première image où le bassin a dépassé le premier piquet.' : n < 1 ? 'Pointe au moins la sortie de zone.' : n + ' piquet(s) pointé(s) après l\'entrée : tu peux calculer.'; return; }
+  $('evMsg').textContent = EV.ok.dep == null ? 'Commence par le départ : la première image où l\'athlète bouge (main, genou ou bassin).' : n < 3 ? 'Pointe au moins 3 piquets (tous conseillés).' : n + ' piquets pointés : tu peux calculer.';
+}
+async function choisir(k) { EV.cur = k; listeEv(); const p = prevision(k); if (EV.ok[k] != null) await voir(EV.ok[k]); else if (p != null) await voir(p); }
+/* Image prévue pour un piquet : modèle ajusté sur ce qui est déjà pointé, sinon valeurs typiques */
+function prevision(k) {
+  const e = EV.liste.find(x => x.k === k); if (!e.d || EV.ok.dep == null) return null;
+  const pts = EV.liste.filter(x => x.d && EV.ok[x.k] != null).map(x => [x.d, tEv(x.k)]);
+  if (P.proto.lance) { const v = pts.length ? pts[pts.length - 1][0] / pts[pts.length - 1][1] : 9.5; return Math.round(EV.ok.dep + e.d / v * FPS()); }
+  let p = { v: 8.5, tau: 1.0 };
+  if (pts.length >= 2) p = ajuste(pts); else if (pts.length === 1) { const [d1, t1] = pts[0]; p.v = 8.5 * Math.min(1.25, Math.max(0.7, 1.15 / t1 * d1 / 5)); }
+  return Math.round(EV.ok.dep + tA(e.d, p) * FPS());
+}
+async function voir(k) {
+  P.k = Math.max(0, Math.min(nImg() - 1, Math.round(k))); await seek(tImg(P.k)); dessine();
+  $('scrub').value = Math.round(1000 * P.k / Math.max(1, nImg() - 1));
+  $('imgInfo').textContent = 'Image ' + P.k + ' · ' + fmt(P.k / FPS(), 3) + ' s dans la vidéo' + (EV.ok.dep != null ? ' · ' + fmt((P.k - EV.ok.dep) / FPS(), 3) + ' s depuis le départ' : '');
+}
+function dessine() {
+  const W = cv.width, H = cv.height;
+  if (P.zoom) { const z = 2, sw = VW / z, sh = VH / z, sx = Math.min(Math.max(P.zoom[0] * VW - sw / 2, 0), VW - sw), sy = Math.min(Math.max(P.zoom[1] * VH - sh / 2, 0), VH - sh); ctx.drawImage(vid, sx, sy, sw, sh, 0, 0, W, H); }
+  else ctx.drawImage(vid, 0, 0, W, H);
+  const k = W / 640; ctx.font = '700 ' + Math.round(16 * k) + 'px system-ui'; ctx.fillStyle = 'rgba(14,17,22,.8)'; ctx.fillRect(6 * k, 6 * k, 250 * k, 28 * k);
+  ctx.fillStyle = '#fff'; ctx.fillText('Image ' + P.k + (EV && EV.ok.dep != null ? ' · ' + fmt((P.k - EV.ok.dep) / FPS(), 3) + ' s' : ''), 14 * k, 26 * k);
+}
+let enSeek = false, cible = null;
+async function voirFluide(k) { cible = k; if (enSeek) return; enSeek = true; while (cible != null) { const c = cible; cible = null; await voir(c); } enSeek = false; }
+$('scrub').oninput = () => voirFluide(Math.round($('scrub').value / 1000 * (nImg() - 1)));
+document.querySelectorAll('#s2 [data-dk]').forEach(b => b.onclick = () => voirFluide(P.k + +b.dataset.dk));
+$('bZoom').onclick = () => { P.zoom = P.zoom ? null : [0.5, 0.5]; $('bZoom').textContent = P.zoom ? 'Image entière' : 'Zoom ×2'; dessine(); };
+cv.addEventListener('click', ev => { const r = cv.getBoundingClientRect(), u = (ev.clientX - r.left) / r.width, v = (ev.clientY - r.top) / r.height;
+  if (P.zoom) { P.zoom = null; $('bZoom').textContent = 'Zoom ×2'; } else { P.zoom = [u, v]; $('bZoom').textContent = 'Image entière'; } dessine(); });
+document.addEventListener('keydown', ev => { if (!EV || ev.target.tagName === 'INPUT') return; if (ev.key === 'ArrowRight') voirFluide(P.k + (ev.shiftKey ? 10 : 1)); if (ev.key === 'ArrowLeft') voirFluide(P.k - (ev.shiftKey ? 10 : 1)); });
+$('bIci').onclick = async () => {
+  EV.ok[EV.cur] = P.k;
+  // ordre : les passages doivent croître
+  const pts = EV.liste.filter(x => EV.ok[x.k] != null).map(x => EV.ok[x.k]);
+  if (pts.some((v, i) => i && v <= pts[i - 1])) $('evMsg').textContent = 'Attention : les images pointées ne sont pas dans l\'ordre. Revois le dernier pointage.';
+  const suiv = EV.liste.find(x => EV.ok[x.k] == null);
+  if (suiv) await choisir(suiv.k); else { listeEv(); }
+  listeEv();
+};
+
+/* =================== Modèle de Samozino (position du bassin, chrono depuis le premier mouvement) =================== */
+const xm = (t, p) => t <= 0 ? 0 : p.v * (t + p.tau * Math.exp(-t / p.tau) - p.tau);
+const vm = (t, p) => t <= 0 ? 0 : p.v * (1 - Math.exp(-t / p.tau));
+const am = (t, p) => t <= 0 ? 0 : p.v / p.tau * Math.exp(-t / p.tau);
+function tA(d, p) { let lo = 0, hi = 30; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (xm(m, p) < d) lo = m; else hi = m; } return (lo + hi) / 2; }
+function nelder(f, x0, st, it = 800) {
+  const n = x0.length; let S = [x0.slice()]; for (let i = 0; i < n; i++) { const x = x0.slice(); x[i] += st[i]; S.push(x); }
+  let F = S.map(f);
+  for (let k = 0; k < it; k++) {
+    const o = F.map((v, i) => i).sort((a, b) => F[a] - F[b]); S = o.map(i => S[i]); F = o.map(i => F[i]);
+    const c = Array(n).fill(0); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) c[j] += S[i][j] / n;
+    const r = c.map((v, j) => v + (v - S[n][j])), fr = f(r);
+    if (fr < F[0]) { const e = c.map((v, j) => v + 2 * (v - S[n][j])), fe = f(e); if (fe < fr) { S[n] = e; F[n] = fe; } else { S[n] = r; F[n] = fr; } }
+    else if (fr < F[n - 1]) { S[n] = r; F[n] = fr; }
+    else { const q = c.map((v, j) => v + 0.5 * (S[n][j] - v)), fq = f(q); if (fq < F[n]) { S[n] = q; F[n] = fq; } else { for (let i = 1; i <= n; i++) { S[i] = S[i].map((v, j) => S[0][j] + 0.5 * (v - S[0][j])); F[i] = f(S[i]); } } }
+  }
+  const i = F.indexOf(Math.min(...F)); return S[i];
+}
+function ajuste(pts) {
+  const sse = q => q[0] < 3 || q[0] > 13.5 || q[1] < 0.2 || q[1] > 3 ? 1e9 : pts.reduce((s, [d, t]) => s + (xm(t, { v: q[0], tau: q[1] }) - d) ** 2, 0);
+  let b = nelder(sse, [9, 1.1], [1, 0.3]); b = nelder(sse, b, [0.2, 0.05]); return { v: b[0], tau: b[1], sse: sse(b) };
+}
+function profilFV(p) {
+  const m = num('masse'), h = num('taille'); if (!m || !h) return null;
+  const T = num('temp') ?? 18, rho = 1.293 * 273 / (273 + T), Af = 0.2025 * Math.pow(h, 0.725) * Math.pow(m, 0.425) * 0.266, k = 0.5 * rho * Af * 0.9, g = 9.81;
+  const F = [], V = [], RF = [], VR = []; let rfS = 0, rfN = 0;
+  for (let s = 0.01; s < 6 * p.tau; s += 0.01) { const v = vm(s, p), a = am(s, p), fh = m * a + k * v * v;
+    F.push(fh); V.push(v); if (s >= 0.3) { RF.push(fh / Math.hypot(fh, m * g)); VR.push(v); if (xm(s, p) <= 10) { rfS += fh / Math.hypot(fh, m * g); rfN++; } } }
+  const reg = (X, Y) => { const n = X.length, mx = X.reduce((a, b) => a + b, 0) / n, my = Y.reduce((a, b) => a + b, 0) / n, b = X.reduce((s, x, i) => s + (x - mx) * (Y[i] - my), 0) / X.reduce((s, x) => s + (x - mx) ** 2, 0); return [my - b * mx, b]; };
+  const [F0, sl] = reg(V, F), V0 = -F0 / sl, [, drf] = reg(VR, RF);
+  return { F0: F0 / m, V0, Pmax: F0 * V0 / 4 / m, RFmax: RF[0], DRF: drf, RF10: rfN ? rfS / rfN : null, Sfv: sl / m, k };
+}
+
+/* =================== 3. CALCUL ET RÉSULTATS =================== */
+/* Distance réelle du passage devant un piquet prévu pour d : le piquet est en M + (d − M)·Dp/(Dp + e) (protocole) ;
+   vu depuis une caméra à Dp' de la ligne des piquets, il s'aligne sur la ligne de course réelle (e') à M + (piquet − M)·(Dp' + e')/Dp'. */
+function geo(d, g) { const pr = P.proto, M = pr.M, k = pr.Dp / (pr.Dp + pr.e); return g ? M + (d - M) * k * (g.Dp + g.e) / g.Dp : d; }
+function ecartGeo(pts) {          // facteur d'échelle autour de M qui ajuste le mieux le modèle (diagnostic seulement)
+  const M = P.proto.M, f = s => ajuste(pts.map(([d, t]) => [M + (d - M) * s, t])).sse;
+  let a = 0.9, b = 1.15; for (let i = 0; i < 40; i++) { const c = a + (b - a) * 0.382, e = a + (b - a) * 0.618; if (f(c) < f(e)) b = e; else a = c; }
+  const sB = (a + b) / 2; return { s: sB, rmse: Math.sqrt(f(sB) / pts.length) };
+}
+$('bCalc').onclick = calculer;
+function calculer() {
+  if (!$('gDp').value) $('gDp').value = P.proto.Dp; if (!$('gE').value) $('gE').value = P.proto.e;
+  const g = P.geo || null;
+  const pts = EV.liste.filter(x => x.d && EV.ok[x.k] != null).map(x => [geo(x.d, g), tEv(x.k), x.d]);
+  for (let i = 0; i < pts.length; i++) if (pts[i][1] <= (i ? pts[i - 1][1] : 0)) { $('evMsg').textContent = 'Temps non croissants : revois le piquet ' + pts[i][0] + ' m.'; return; }
+  if (P.proto.lance) return calculerLance(pts);
+  const p = ajuste(pts), res = pts.map(([d, t]) => xm(t, p) - d), dFin = pts[pts.length - 1][0];
+  const rmse = Math.sqrt(p.sse / pts.length), pire = res.reduce((b, r, i) => Math.abs(r) > Math.abs(b.r) ? { r, d: pts[i][0] } : b, { r: 0, d: null });
+  P.res = { p, pts, res, rmse, pire, dFin, fv: profilFV(p), tFin: pts[pts.length - 1][1], unImg: 1 / FPS(), geo: g, diag: pts.length >= 4 ? ecartGeo(pts) : null };
+  P.res.cin = cinematique(P.res); P.foulees = null; $('foulees').innerHTML = ''; $('poseMsg').textContent = '';
+  on('s3'); resultats(); dessineStory(EV.ok.dep - Math.round(0.3 * FPS())); $('s3').scrollIntoView({ behavior: 'smooth' });
+}
+/* Test lancé : vitesse moyenne sur la zone (le résultat du test) et vitesse par tranche ; pas de modèle d'accélération */
+function calculerLance(pts0) {
+  const g = P.geo || null, pts = pts0.map(([d, t, d0]) => [geo(d0, g) - geo(0, g), t, d0]);
+  const dFin = pts[pts.length - 1][0], tFin = pts[pts.length - 1][1], vMoy = dFin / tFin, seg = []; let pr = [0, 0];
+  pts.forEach(([d, t]) => { seg.push({ de: pr[0], a: d, dt: t - pr[1], v: (d - pr[0]) / (t - pr[1]) }); pr = [d, t]; });
+  const best = seg.reduce((b, s) => s.v > b.v ? s : b, seg[0]), dv = seg.length > 1 ? (seg[seg.length - 1].v - seg[0].v) / vMoy : 0;
+  const p = { v: vMoy, tau: 1e-3 };                         // vitesse constante : sert au tracé et à la position des appuis
+  P.res = { lance: true, geo: g, p, pts, dFin, tFin, vMoy, best, dv, seg, res: pts.map(() => 0), rmse: 0, pire: { r: 0, d: dFin }, unImg: 1 / FPS(), cin: { seg } };
+  P.foulees = null; $('foulees').innerHTML = ''; $('poseMsg').textContent = '';
+  on('s3'); resultats(); dessineStory(EV.ok.dep - Math.round(0.4 * FPS())); $('s3').scrollIntoView({ behavior: 'smooth' });
+}
+function cinematique(R) {
+  const p = R.p, t95 = -p.tau * Math.log(0.05), seg = [];
+  let prev = [0, 0]; R.pts.forEach(([d, t]) => { seg.push({ de: prev[0], a: d, dt: t - prev[1], v: (d - prev[0]) / (t - prev[1]), acc: null }); prev = [d, t]; });
+  seg.forEach((s, i) => { s.acc = i ? (s.v - seg[i - 1].v) / ((s.dt + seg[i - 1].dt) / 2) : s.v / (s.dt / 2); });
+  return { a0: p.v / p.tau, t95, x95: xm(t95, p), seg, vFin: vm(R.tFin, p) };
+}
+function resultats() {
+  const R = P.res, p = R.p, fv = R.fv, cell = (k, v, u) => '<div><span>' + k + '</span><b>' + v + '</b>' + (u ? ' ' + u : '') + '</div>';
+  document.querySelectorAll('.fvOnly').forEach(x => x.hidden = !!R.lance);
+  $('bSave').disabled = false; $('bSave').textContent = 'Enregistrer le test'; $('saveMsg').innerHTML = ''; $('planCols').innerHTML = ''; $('planMsg').innerHTML = '';   // nouveau calcul = nouveau test
+  $('planTxt').textContent = R.lance ? 'Écrit dans l\'onglet « Tests » du plan de l\'athlète, ligne « Vitesse max (30 m lancé) » : la vitesse moyenne sur la zone, dans la colonne de bilan que tu choisis. Les formules ne sont jamais touchées.'
+    : 'Écrit dans l\'onglet « Tests » du plan de l\'athlète (Google Sheet « Plan d\'entrainement … ») : 30 m départ, F0, V0, Pmax, DRF, RF peak, RF à 10 m et masse, dans la colonne de bilan que tu choisis. Les formules ne sont jamais touchées.';
+  if (R.lance) {
+    const eT = R.unImg, eV = R.vMoy * eT / R.tFin;                // ± 1 image sur la durée de zone
+    $('qual').innerHTML = '<div class="' + (Math.abs(R.dv) > 0.04 ? 'warn' : 'okb') + '">Précision : ± ' + fmt(eT * 1000, 1) + ' ms sur le temps de zone (1 image), soit ± ' + fmt(eV, 2) + ' m/s. ' +
+      (R.seg.length > 1 ? (R.dv > 0.04 ? 'La vitesse monte encore de ' + fmt(R.dv * 100, 0) + ' % dans la zone : élan trop court, vitesse max pas atteinte à l\'entrée.' : R.dv < -0.04 ? 'La vitesse baisse de ' + fmt(-R.dv * 100, 0) + ' % dans la zone : athlète qui décélère (zone trop longue ou fatigue).' : 'Vitesse stable dans la zone (' + (R.dv >= 0 ? '+' : '') + fmt(R.dv * 100, 1) + ' %).') : 'Ajoute des piquets intermédiaires pour vérifier que la vitesse est stable.') + '</div>';
+    let pv = 0, pd = 0;
+    $('tSplits').innerHTML = '<tr><th>Tranche</th><th>Pointé</th><th>Partiel</th><th>Vitesse</th><th>km/h</th></tr>' + R.pts.map(([d, t]) => { const pt = t - pv, dd = d - pd, de = pd; pv = t; pd = d; return '<tr><td>' + de + '-' + d + ' m</td><td><b>' + fmt(t, 3) + ' s</b></td><td>' + fmt(pt, 3) + '</td><td>' + fmt(dd / pt, 2) + ' m/s</td><td>' + fmt(dd / pt * 3.6, 1) + '</td></tr>'; }).join('');
+    $('kvCin').innerHTML = cell('Temps ' + R.dFin + ' m lancé', fmt(R.tFin, 3), 's') + cell('Vitesse moyenne', fmt(R.vMoy, 2), 'm/s · ' + fmt(R.vMoy * 3.6, 1) + ' km/h') + cell('Meilleure tranche', fmt(R.best.v, 2), 'm/s (' + R.best.de + '-' + R.best.a + ' m)') + cell('Élan', P.proto.E, 'm');
+    $('tCin').innerHTML = ''; return;
+  }
+  const q = Math.abs(R.pire.r), cls = q <= 0.05 ? 'okb' : 'warn';
+  $('qual').innerHTML = '<div class="' + cls + '">Contrôle qualité : écart moyen au modèle ' + fmt(R.rmse * 100, 1) + ' cm, maximum ' + fmt(q * 100, 0) + ' cm au ' + fmt(R.pire.d, R.geo ? 1 : 0) + ' m (attendu < 5 cm). Précision de pointage : ± ' + fmt(R.unImg * 500, 1) + ' ms par passage (1 image = ' + fmt(R.unImg * 1000, 1) + ' ms).' +
+    (R.geo ? '<br>Géométrie corrigée : caméra à ' + fmt(R.geo.Dp, 2) + ' m des piquets, ligne de course à ' + fmt(R.geo.e, 2) + ' m derrière.' : '') +
+    (R.diag && !R.geo && R.diag.rmse < 0.6 * R.rmse && Math.abs(R.diag.s - 1) > 0.015 ? '<br><b>Les passages collent beaucoup mieux au modèle (' + fmt(R.diag.rmse * 100, 1) + ' cm au lieu de ' + fmt(R.rmse * 100, 1) + ') si les distances sont étirées de ' + fmt((R.diag.s - 1) * 100, 1) + ' % autour de la caméra</b> : signe que l\'athlète courait environ <b>' + fmt(R.diag.s * (P.proto.Dp + P.proto.e) - P.proto.Dp, 2) + ' m</b> derrière les piquets (prévu ' + fmt(P.proto.e, 2) + ' m), ou que la caméra était plus près que ' + fmt(P.proto.Dp, 1) + ' m. Mesure sur place et corrige ci-dessous. <button id="bDiag" style="margin-top:6px">Essayer avec ' + fmt(R.diag.s * (P.proto.Dp + P.proto.e) - P.proto.Dp, 2) + ' m</button>' : '') +
+    (q > 0.05 ? '<br>' + (R.pire.d <= 10 ? 'Écart au début : caméra pas exactement à ' + fmt(P.proto.Dp, 1) + ' m des piquets, athlète hors de la ligne de course au départ, ou départ mal pointé. F0 et RFmax sont à prendre avec prudence.' : 'Revois le pointage du piquet ' + fmt(R.pire.d, R.geo ? 1 : 0) + ' m (image d\'avant ou d\'après ?).') : '') + '</div>';
+  const bd = $('bDiag'); if (bd) bd.onclick = () => { $('gDp').value = P.proto.Dp; $('gE').value = +(R.diag.s * (P.proto.Dp + P.proto.e) - P.proto.Dp).toFixed(2); $('bGeo').click(); };
+  let prev = 0, prevD = 0;
+  $('tSplits').innerHTML = '<tr><th>Distance</th><th>Pointé</th><th>Modèle</th><th>Écart</th><th>Partiel</th><th>Vitesse moy.</th></tr>' + R.pts.map(([d, t], i) => { const pt = t - prev, dd = d - prevD; prev = t; prevD = d;
+    return '<tr><td>' + (R.geo ? fmt(d, 2) : d) + ' m</td><td><b>' + fmt(t, 3) + ' s</b></td><td>' + fmt(tA(d, p), 3) + '</td><td>' + (R.res[i] >= 0 ? '+' : '') + fmt(R.res[i] * 100, 0) + ' cm</td><td>' + fmt(pt, 3) + '</td><td>' + fmt(dd / pt, 2) + ' m/s</td></tr>'; }).join('');
+  $('kvFV').innerHTML = fv ? cell('F0', fmt(fv.F0, 2), 'N/kg') + cell('V0', fmt(fv.V0, 2), 'm/s') + cell('Pmax', fmt(fv.Pmax, 1), 'W/kg') + cell('Pente F-V', fmt(fv.Sfv, 2), 'N/kg/(m/s)') + cell('RFmax', fmt(fv.RFmax * 100, 1), '%') + cell('RF moyen 0-10 m', fmt(fv.RF10 * 100, 1), '%') + cell('DRF', fmt(fv.DRF * 100, 1), '%/(m/s)') + cell('Vmax', fmt(p.v, 2), 'm/s')
+    : '<div><span>Profil force-vitesse</span>Indique la masse et la taille (étape 1), puis « Calculer ».</div>';
+  const C = R.cin;
+  $('kvCin').innerHTML = cell('Vmax (modèle)', fmt(p.v, 2), 'm/s · ' + fmt(p.v * 3.6, 1) + ' km/h') + cell('τ', fmt(p.tau, 3), 's') + cell('Accélération initiale', fmt(C.a0, 1), 'm/s²') + cell('95 % de Vmax', fmt(C.t95, 2), 's · ' + fmt(C.x95, 1) + ' m') + cell('Vitesse à ' + R.dFin + ' m', fmt(C.vFin, 2), 'm/s') + cell('Chrono ' + R.dFin + ' m', fmt(R.tFin, 3), 's');
+  $('tCin').innerHTML = '<tr><th>Tranche</th><th>Temps</th><th>Vitesse moy.</th><th>% Vmax</th><th>Accélération</th></tr>' + C.seg.map(s => '<tr><td>' + s.de + '-' + s.a + ' m</td><td>' + fmt(s.dt, 3) + ' s</td><td>' + fmt(s.v, 2) + ' m/s</td><td>' + fmt(s.v / p.v * 100, 0) + ' %</td><td>' + fmt(s.acc, 1) + ' m/s²</td></tr>').join('');
+}
+
+$('bGeo').onclick = () => { const Dp = num('gDp'), e = num('gE');
+  P.geo = Dp > 0 && e >= 0 && (Math.abs(Dp - P.proto.Dp) > 1e-6 || Math.abs(e - P.proto.e) > 1e-6) ? { Dp, e } : null; calculer(); };
+/* =================== Lecture façon story + export =================== */
+const sc = $('sc'), sx = sc.getContext('2d'), SW = 1080, SH = 1920, VHs = 608;
+const COL = { bg: '#0e1116', card: '#161b22', txt: '#e6edf3', mut: '#8b98a8', bleu: '#3ad1e8', or: '#ff8a3d', ok: '#4ade80', grid: '#283039' };
+const F = (s, w = 600) => w + ' ' + s + 'px "Inter","Barlow",system-ui,sans-serif';
+function dessineStory(k) {
+  const R = P.res; if (!R) return; const p = R.p, dep = EV.ok.dep, t = (k - dep) / FPS(), fini = t >= R.tFin, tc = Math.max(0, fini ? R.tFin : t);
+  sx.fillStyle = COL.bg; sx.fillRect(0, 0, SW, SH);
+  sx.fillStyle = COL.txt; sx.font = F(40); sx.textBaseline = 'alphabetic'; sx.textAlign = 'left';
+  sx.fillText(($('nom').value.trim() || 'Test') + ' · ' + R.dFin + ' m' + (R.lance ? ' lancé' : ''), 40, 70);
+  sx.fillStyle = COL.mut; sx.font = F(26, 400); sx.fillText('Méthode piquets · ' + FPS() + ' i/s · ' + ($('dTest').value ? new Date($('dTest').value).toLocaleDateString('fr-FR') : ''), 40, 112);
+  sx.drawImage(vid, 0, 150, SW, VHs);
+  // repère du piquet franchi
+  const passe = R.pts.filter(([d, tt]) => t >= tt && t - tt < 0.25).pop();
+  if (passe) { sx.fillStyle = 'rgba(14,17,22,.85)'; sx.fillRect(24, 174, 210, 80); sx.fillStyle = COL.or; sx.font = F(56, 800); sx.fillText(fmt(passe[2] != null ? passe[2] : passe[0], 0) + ' m', 44, 236); }
+  // chrono, vitesse, distance
+  let v = vm(tc, p), x = fini ? R.dFin : Math.min(R.dFin, xm(tc, p));
+  if (R.lance) { const sg = R.seg.find((s, i) => tc <= R.pts[i][1]) || R.seg[R.seg.length - 1]; v = t < 0 ? R.seg[0].v : sg.v; const i = R.seg.indexOf(sg), t0s = i ? R.pts[i - 1][1] : 0; x = fini ? R.dFin : Math.max(0, sg.de + (tc - t0s) * sg.v); }
+  sx.fillStyle = COL.mut; sx.font = F(24); sx.fillText('CHRONO', 40, 805); sx.fillText('VITESSE', 560, 805);
+  sx.fillStyle = fini ? COL.or : COL.txt; sx.font = F(130, 800); const ch = fmt(tc, 2), chw = sx.measureText(ch).width; sx.fillText(ch, 34, 935);
+  sx.fillStyle = COL.mut; sx.font = F(40); sx.fillText('s', 48 + chw, 935);
+  sx.fillStyle = COL.txt; sx.font = F(66, 800); sx.fillText(fmt(v, 1) + ' m/s', 560, 880);
+  sx.fillStyle = COL.mut; sx.font = F(30, 400); sx.fillText(fmt(v * 3.6, 1) + ' km/h · ' + fmt(x, 1) + ' m', 560, 925);
+  // graphe vitesse-temps
+  const GX = 90, GY = 1010, GW = 930, GH = 430, TM = R.lance ? Math.ceil(R.tFin + 0.3) : Math.max(5, Math.ceil(R.tFin + 0.5)), VM = Math.max(10, Math.ceil((R.lance ? R.best.v : p.v) + 1));
+  const gx = a => GX + a / TM * GW, gy = b => GY + GH - b / VM * GH;
+  sx.lineWidth = 1; sx.strokeStyle = COL.grid; sx.fillStyle = COL.mut; sx.font = F(22, 400);
+  for (let b = 0; b <= VM; b += 2) { sx.beginPath(); sx.moveTo(GX, gy(b)); sx.lineTo(GX + GW, gy(b)); sx.stroke(); sx.fillText(String(b), GX - 44, gy(b) + 8); }
+  for (let a = 0; a <= TM; a++) sx.fillText(String(a), gx(a) - 6, GY + GH + 32);
+  sx.fillText('temps (s)', GX + GW - 100, GY + GH + 64); sx.fillText('m/s', GX - 44, GY - 26);
+  sx.fillStyle = COL.bleu; sx.fillText('● mesures vidéo', GX + 380, GY - 26); sx.fillStyle = COL.or; sx.fillText(R.lance ? '— vitesse par tranche' : '— modèle Samozino', GX + 620, GY - 26);
+  if (R.lance) { const vt = a => { const i = R.pts.findIndex(q => a <= q[1]); return R.seg[i < 0 ? R.seg.length - 1 : i].v; };
+    sx.strokeStyle = COL.or; sx.lineWidth = 6; sx.beginPath(); for (let a = 0; a <= tc; a += 0.005) { const X = gx(a), Y = gy(vt(a)); a ? sx.lineTo(X, Y) : sx.moveTo(X, Y); } sx.stroke();
+    sx.setLineDash([10, 8]); sx.strokeStyle = COL.mut; sx.lineWidth = 2; sx.beginPath(); sx.moveTo(gx(0), gy(R.vMoy)); sx.lineTo(gx(TM), gy(R.vMoy)); sx.stroke(); sx.setLineDash([]);
+    sx.fillStyle = COL.mut; sx.font = F(20); sx.fillText('moyenne ' + fmt(R.vMoy, 2), gx(TM) - 170, gy(R.vMoy) - 10);
+    let pr = [0, 0]; R.pts.forEach(([d, tt]) => { if (tt <= tc) { const vv = (d - pr[0]) / (tt - pr[1]); sx.fillStyle = COL.bleu; sx.beginPath(); sx.arc(gx((tt + pr[1]) / 2), gy(vv), 9, 0, 7); sx.fill(); } pr = [d, tt]; });
+    if (t > 0) { sx.fillStyle = COL.or; sx.strokeStyle = '#fff'; sx.lineWidth = 3; sx.beginPath(); sx.arc(gx(tc), gy(vt(tc)), 13, 0, 7); sx.fill(); sx.stroke(); } }
+  else {
+  sx.strokeStyle = '#4a3a2e'; sx.lineWidth = 2; sx.beginPath(); for (let a = 0; a <= TM; a += 0.02) { const X = gx(a), Y = gy(vm(a, p)); a ? sx.lineTo(X, Y) : sx.moveTo(X, Y); } sx.stroke();
+  sx.strokeStyle = COL.or; sx.lineWidth = 6; sx.beginPath(); for (let a = 0; a <= tc; a += 0.01) { const X = gx(a), Y = gy(vm(a, p)); a ? sx.lineTo(X, Y) : sx.moveTo(X, Y); } sx.stroke();
+  let pr = [0, 0]; R.pts.forEach(([d, tt]) => { if (tt <= tc) { const vv = (d - pr[0]) / (tt - pr[1]), tm = (tt + pr[1]) / 2;
+      sx.fillStyle = COL.bleu; sx.beginPath(); sx.arc(gx(tm), gy(vv), 9, 0, 7); sx.fill();
+      sx.strokeStyle = '#3a414b'; sx.lineWidth = 1; sx.beginPath(); sx.moveTo(gx(tt), gy(vm(tt, p))); sx.lineTo(gx(tt), GY + GH); sx.stroke();
+      sx.fillStyle = COL.mut; sx.font = F(20); sx.fillText(fmt(d, R.geo ? 1 : 0) + ' m', gx(tt) - 22, gy(vm(tt, p)) - 18); } pr = [d, tt]; });
+  if (t > 0) { sx.fillStyle = COL.or; sx.strokeStyle = '#fff'; sx.lineWidth = 3; sx.beginPath(); sx.arc(gx(tc), gy(vm(tc, p)), 13, 0, 7); sx.fill(); sx.stroke(); }
+  }
+  // temps de passage
+  sx.fillStyle = COL.mut; sx.font = F(24); sx.fillText('TEMPS DE PASSAGE', 40, 1545); pr = [0, 0];
+  R.pts.slice(0, 6).forEach(([d, tt], i) => { const cx = 40 + (i % 3) * 340, cy = 1570 + Math.floor(i / 3) * 105;
+    sx.fillStyle = COL.card; rr(cx, cy, 320, 92, 14); sx.fillStyle = COL.mut; sx.font = F(22, 400); sx.fillText(fmt(d, R.geo ? 2 : 0) + ' m', cx + 18, cy + 32);
+    if (tt <= tc) { sx.fillStyle = i === Math.min(5, R.pts.length - 1) ? COL.or : COL.txt; sx.font = F(40, 800); sx.fillText(fmt(tt, 2) + ' s', cx + 18, cy + 78);
+      sx.fillStyle = COL.mut; sx.font = F(24, 400); sx.fillText(fmt((d - pr[0]) / (tt - pr[1]), 1) + ' m/s', cx + 196, cy + 78); } pr = [d, tt]; });
+  if (t < 0) { sx.fillStyle = COL.mut; sx.font = F(30, 400); sx.fillText(R.lance ? 'Élan… le chrono part à l\'entrée de zone' : 'En attente du premier mouvement…', 40, 1840); }
+}
+function rr(x, y, w, h, r) { sx.beginPath(); sx.moveTo(x + r, y); sx.arcTo(x + w, y, x + w, y + h, r); sx.arcTo(x + w, y + h, x, y + h, r); sx.arcTo(x, y + h, x, y, r); sx.arcTo(x, y, x + w, y, r); sx.closePath(); sx.fill(); }
+function dessineFiche() {
+  const R = P.res, p = R.p, fv = R.fv, C = R.cin;
+  if (R.lance) return ficheLance();
+  sx.fillStyle = COL.bg; sx.fillRect(0, 0, SW, SH); sx.textAlign = 'left';
+  sx.fillStyle = COL.txt; sx.font = F(56, 800); sx.fillText('Profil force-vitesse', 40, 110);
+  sx.fillStyle = COL.mut; sx.font = F(28, 400); sx.fillText(($('nom').value.trim() || 'Test') + ' · Morin & Samozino · depuis le 1er mouvement', 40, 160);
+  const K = fv ? [['F0', fmt(fv.F0, 1), 'N/kg'], ['V0', fmt(fv.V0, 2), 'm/s'], ['Pmax', fmt(fv.Pmax, 1), 'W/kg'], ['RFmax', fmt(fv.RFmax * 100, 0), '%'], ['DRF', fmt(fv.DRF * 100, 1), '%'], ['Vmax', fmt(p.v, 2), 'm/s']]
+    : [['Vmax', fmt(p.v, 2), 'm/s'], ['τ', fmt(p.tau, 2), 's'], ['Chrono', fmt(R.tFin, 2), 's']];
+  K.forEach(([a, b, c], i) => { const cx = 40 + (i % 3) * 340, cy = 220 + Math.floor(i / 3) * 170; sx.fillStyle = COL.card; rr(cx, cy, 320, 150, 18);
+    sx.fillStyle = COL.mut; sx.font = F(26); sx.fillText(a, cx + 22, cy + 42); sx.fillStyle = COL.txt; sx.font = F(60, 800); sx.fillText(b, cx + 22, cy + 112);
+    const w = sx.measureText(b).width; sx.fillStyle = COL.mut; sx.font = F(26, 400); sx.fillText(c, cx + 32 + w, cy + 112); });
+  let Y = 640; sx.fillStyle = COL.txt; sx.font = F(44, 800); sx.fillText('Cinématique', 40, Y);
+  const fo = P.foulees && P.foulees.moy;
+  const rows = [['τ (constante d\'accélération)', fmt(p.tau, 2) + ' s'], ['Accélération initiale', fmt(C.a0, 1) + ' m/s²'], ['95 % de Vmax', fmt(C.t95, 2) + ' s · ' + fmt(C.x95, 1) + ' m']]
+    .concat(fo ? [['Fréquence de pas', fmt(fo.freq, 2) + ' pas/s'], ['Longueur de pas', fmt(fo.long, 2) + ' m'], ['Contact / envol', fmt(fo.contact * 1000, 0) + ' / ' + fmt(fo.vol * 1000, 0) + ' ms']] : []);
+  rows.forEach(([a, b], i) => { const y = Y + 64 + i * 58; sx.fillStyle = COL.mut; sx.font = F(30, 400); sx.fillText(a, 40, y); sx.fillStyle = COL.txt; sx.font = F(32); sx.textAlign = 'right'; sx.fillText(b, 1040, y); sx.textAlign = 'left'; });
+  Y = 1110; sx.fillStyle = COL.txt; sx.font = F(30); sx.fillText('Vitesse moyenne par tranche', 40, Y);
+  const n = C.seg.length, bw = Math.min(150, 960 / n - 20);
+  C.seg.forEach((s, i) => { const x0 = 50 + i * (960 / n), h = s.v / Math.max(10, p.v + 1) * 300; sx.fillStyle = COL.bleu; rr(x0, Y + 360 - h, bw, h, 10);
+    sx.fillStyle = COL.txt; sx.font = F(28); sx.fillText(fmt(s.v, 1), x0 + 10, Y + 345 - h); sx.fillStyle = COL.mut; sx.font = F(24, 400); sx.fillText(s.de + '-' + s.a, x0 + 8, Y + 395); });
+  const q = Math.abs(R.pire.r); sx.fillStyle = q <= 0.05 ? '#13261a' : '#30201a'; rr(40, 1560, 1000, 200, 18);
+  sx.fillStyle = q <= 0.05 ? COL.ok : COL.or; sx.font = F(32); sx.fillText(q <= 0.05 ? '✓ Contrôle qualité' : '⚠ Contrôle qualité', 70, 1612);
+  sx.fillStyle = COL.txt; sx.font = F(28, 400);
+  sx.fillText('Écart max au modèle : ' + fmt(q * 100, 0) + ' cm au ' + fmt(R.pire.d, R.geo ? 1 : 0) + ' m (attendu < 5 cm)', 70, 1665);
+  sx.fillText('Pointage image par image à ' + FPS() + ' i/s (± ' + fmt(500 / FPS(), 1) + ' ms)', 70, 1712);
+  sx.fillStyle = COL.mut; sx.font = F(24, 400); sx.fillText('ACLAM · analyse sprint vidéo', 40, 1860);
+}
+function ficheLance() {
+  const R = P.res, fo = P.foulees && P.foulees.moy; sx.fillStyle = COL.bg; sx.fillRect(0, 0, SW, SH); sx.textAlign = 'left';
+  sx.fillStyle = COL.txt; sx.font = F(56, 800); sx.fillText(R.dFin + ' m lancé', 40, 110);
+  sx.fillStyle = COL.mut; sx.font = F(28, 400); sx.fillText(($('nom').value.trim() || 'Test') + ' · élan ' + P.proto.E + ' m · méthode piquets', 40, 160);
+  [['Temps', fmt(R.tFin, 3), 's'], ['Vitesse moy.', fmt(R.vMoy, 2), 'm/s'], ['km/h', fmt(R.vMoy * 3.6, 1), ''], ['Meilleure tranche', fmt(R.best.v, 2), 'm/s']].concat(fo ? [['Fréquence', fmt(fo.freq, 2), 'pas/s'], ['Longueur', fmt(fo.long, 2), 'm']] : [])
+    .forEach(([a, b, c], i) => { const cx = 40 + (i % 3) * 340, cy = 220 + Math.floor(i / 3) * 170; sx.fillStyle = COL.card; rr(cx, cy, 320, 150, 18);
+      sx.fillStyle = COL.mut; sx.font = F(26); sx.fillText(a, cx + 22, cy + 42); sx.fillStyle = COL.txt; sx.font = F(60, 800); sx.fillText(b, cx + 22, cy + 112);
+      const w = sx.measureText(b).width; sx.fillStyle = COL.mut; sx.font = F(26, 400); sx.fillText(c, cx + 32 + w, cy + 112); });
+  const Y = 700; sx.fillStyle = COL.txt; sx.font = F(30); sx.fillText('Vitesse par tranche (m/s)', 40, Y);
+  const n = R.seg.length, bw = Math.min(150, 960 / n - 20), vmx = Math.max(...R.seg.map(s => s.v)), vmn = Math.min(...R.seg.map(s => s.v)), base = Math.max(0, Math.floor(vmn - 1));
+  R.seg.forEach((s, i) => { const x0 = 50 + i * (960 / n), h = (s.v - base) / (vmx + 0.3 - base) * 420; sx.fillStyle = s === R.best ? COL.or : COL.bleu; rr(x0, Y + 480 - h, bw, h, 10);
+    sx.fillStyle = COL.txt; sx.font = F(28); sx.fillText(fmt(s.v, 2), x0 + 6, Y + 465 - h); sx.fillStyle = COL.mut; sx.font = F(24, 400); sx.fillText(s.de + '-' + s.a, x0 + 8, Y + 515); });
+  sx.fillStyle = COL.mut; sx.font = F(22, 400); sx.fillText('échelle à partir de ' + base + ' m/s', 40, Y + 560);
+  sx.fillStyle = COL.card; rr(40, 1560, 1000, 200, 18); sx.fillStyle = COL.txt; sx.font = F(28, 400);
+  sx.fillText('Pointage image par image à ' + FPS() + ' i/s : ± ' + fmt(R.unImg * 1000, 1) + ' ms sur la zone', 70, 1625);
+  sx.fillText('soit ± ' + fmt(R.vMoy * R.unImg / R.tFin, 2) + ' m/s sur la vitesse moyenne', 70, 1675);
+  sx.fillStyle = COL.mut; sx.font = F(24, 400); sx.fillText('ACLAM · analyse sprint vidéo', 40, 1860);
+}
+/* lecture */
+let lecture = false;
+async function lire() {
+  if (lecture) { lecture = false; vid.pause(); $('bPlay').textContent = '▶ Lire'; return; }
+  const R = P.res, k0 = EV.ok.dep - Math.round(0.5 * FPS()), k1 = EV.ok.dep + Math.round((R.tFin + 0.4) * FPS());
+  await seek(tImg(Math.max(0, k0))); lecture = true; $('bPlay').textContent = '⏸ Pause';
+  vid.playbackRate = +$('vitL').value; vid.muted = true;
+  const fin = () => { if (!lecture) return; lecture = false; vid.pause(); $('bPlay').textContent = '▶ Lire'; dessineFiche(); };
+  vid.addEventListener('ended', fin, { once: true });
+  const cb = () => { if (!lecture) return; const k = Math.floor(vid.currentTime * FPS()); dessineStory(k);
+    if (k >= k1 || vid.ended) return fin(); vid.requestVideoFrameCallback(cb); };
+  vid.requestVideoFrameCallback(cb); vid.play().catch(fin);
+}
+$('bPlay').onclick = lire;
+/* export : enregistrement du canevas pendant la lecture (MP4 sur iPhone, WebM ailleurs) puis partage ou téléchargement */
+$('bExport').onclick = async () => {
+  if (!sc.captureStream || !window.MediaRecorder) { $('expMsg').textContent = 'Ce navigateur ne sait pas enregistrer la vidéo. Sur iPhone : Safari à jour.'; return; }
+  const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'], type = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+  const flux = sc.captureStream(30), rec = new MediaRecorder(flux, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : {}), morceaux = [];
+  rec.ondataavailable = e => e.data.size && morceaux.push(e.data);
+  const fini = new Promise(r => rec.onstop = r);
+  $('bExport').disabled = true; $('expMsg').textContent = 'Enregistrement en cours… laisse la page ouverte.';
+  if (lecture) await lire();
+  rec.start(500); await lire();
+  await new Promise(r => { const t = setInterval(() => { if (!lecture) { clearInterval(t); r(); } }, 100); });
+  const tr = flux.getVideoTracks()[0], iv = setInterval(() => { dessineFiche(); if (tr && tr.requestFrame) tr.requestFrame(); }, 66);   // canevas fixe : on force des images
+  await new Promise(r => setTimeout(r, 4000)); clearInterval(iv); rec.stop(); await fini;
+  const ext = (rec.mimeType || type).includes('mp4') ? 'mp4' : 'webm', blob = new Blob(morceaux, { type: rec.mimeType || type });
+  const nomF = ($('nom').value.trim() || 'sprint').replace(/[^\wÀ-ÿ-]+/g, '_') + '_' + ($('dTest').value || 'test') + '.' + ext, file = new File([blob], nomF, { type: blob.type });
+  $('bExport').disabled = false;
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { $('expMsg').innerHTML = 'Vidéo prête (' + fmt(blob.size / 1e6, 1) + ' Mo). '; const b = document.createElement('button'); b.className = 'p'; b.textContent = 'Partager / Enregistrer dans Photos'; b.onclick = () => navigator.share({ files: [file] }).catch(() => {}); $('expMsg').appendChild(b); }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nomF; a.className = 'btnl'; a.textContent = 'Télécharger ' + nomF; $('expMsg').innerHTML = 'Vidéo prête (' + fmt(blob.size / 1e6, 1) + ' Mo). '; $('expMsg').appendChild(a); }
+};
+
+/* =================== Foulées : squelette (MediaPipe) =================== */
+// Appui = pied posé : son point le plus bas est au niveau du sol, estimé image par image comme le plus bas des deux pieds
+// sur une fenêtre glissante (insensible à la rotation de la caméra). Position de chaque appui = modèle x(t).
+const MP_VER = '0.10.14'; let POSE = null;
+async function chargerPose() {
+  if (POSE) return POSE;
+  const m = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + MP_VER + '/vision_bundle.mjs');
+  const fs = await m.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + MP_VER + '/wasm');
+  const o = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task', delegate: d }, runningMode: 'VIDEO', numPoses: 3, minPoseDetectionConfidence: 0.35, minPosePresenceConfidence: 0.35, minTrackingConfidence: 0.35 });
+  try { POSE = await m.PoseLandmarker.createFromOptions(fs, o('GPU')); } catch (e) { POSE = await m.PoseLandmarker.createFromOptions(fs, o('CPU')); }
+  return POSE;
+}
+const pc = document.createElement('canvas'), pcx = pc.getContext('2d');
+$('bPose').onclick = async () => {
+  const R = P.res; if (!R) return; $('bPose').disabled = true;
+  try { $('poseMsg').textContent = 'Chargement du modèle…'; await chargerPose(); }
+  catch (e) { $('poseMsg').textContent = 'Modèle indisponible (connexion internet ?).'; $('bPose').disabled = false; return; }
+  pc.width = Math.min(960, VW); pc.height = Math.round(pc.width * VH / VW);
+  const k0 = EV.ok.dep, k1 = EV.ok.dep + Math.round((R.tFin + 0.15) * FPS()), pasI = FPS() > 160 ? 2 : 1, D = []; let prev = null, ts = 0;
+  for (let k = k0; k <= k1; k += pasI) {
+    await seek(tImg(k)); pcx.drawImage(vid, 0, 0, pc.width, pc.height); ts += 34;
+    let r; try { r = POSE.detectForVideo(pc, ts); } catch (e) { r = null; }
+    let best = null, bd = 1e9;
+    (r && r.landmarks || []).forEach(lm => {
+      const hip = [(lm[23].x + lm[24].x) / 2, (lm[23].y + lm[24].y) / 2], d = prev ? Math.hypot(hip[0] - prev[0], hip[1] - prev[1]) : 0;
+      const bas = i => Math.max(lm[i].y, lm[i + 2].y);                     // talon 29/30, pointe 31/32
+      const taille = Math.max(lm[29].y, lm[30].y, lm[31].y, lm[32].y) - Math.min(lm[0].y, lm[11].y, lm[12].y);
+      if (d < bd && taille > 0.03) { bd = d; best = { k, t: (k - k0) / FPS(), hip, pg: bas(29), pd: bas(30), xg: (lm[29].x + lm[31].x) / 2, xd: (lm[30].x + lm[32].x) / 2, taille }; }
+    });
+    if (best && (!prev || bd < 0.15)) { D.push(best); prev = best.hip; }
+    if ((k - k0) % (10 * pasI) === 0) $('poseMsg').textContent = 'Squelette : ' + Math.round((k - k0) / (k1 - k0) * 100) + ' %';
+  }
+  P.poseD = D; P.foulees = appuis(D, R.p, FPS() / pasI); rendreFoulees(); $('bPose').disabled = false;
+  $('poseMsg').textContent = D.length < 0.6 * (k1 - k0) / pasI ? 'Athlète détecté sur ' + Math.round(D.length / ((k1 - k0) / pasI) * 100) + ' % des images seulement : résultats incomplets.' : 'Squelette suivi sur ' + D.length + ' images.';
+};
+function appuis(D, p, fps) {
+  if (D.length < 20) return null;
+  const n = D.length, W = Math.max(3, Math.round(0.25 * fps)), sol = [];
+  for (let i = 0; i < n; i++) { let m = -1; for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) m = Math.max(m, D[j].pg, D[j].pd); sol.push(m); }
+  const C = [];
+  ['pg', 'pd'].forEach(c => { let cur = null;
+    for (let i = 0; i < n; i++) { const tol = 0.02 * D[i].taille, au = D[i][c] >= sol[i] - tol;
+      if (au) { if (!cur) cur = { c, i0: i }; cur.i1 = i; }
+      if ((!au || i === n - 1) && cur) { if (cur.i1 - cur.i0 + 1 >= Math.max(2, Math.round(0.03 * fps))) C.push(cur); cur = null; } } });
+  C.sort((a, b) => a.i0 - b.i0);
+  // deux appuis consécutifs du même pied fusionnent s'ils se touchent presque ; appuis trop courts écartés
+  const A = []; C.forEach(c => { const l = A[A.length - 1]; if (l && l.c === c.c && c.i0 - l.i1 <= 2) l.i1 = c.i1; else A.push(Object.assign({}, c)); });
+  const T = A.map(a => ({ c: a.c, td: D[a.i0].t - 0.5 / fps, to: D[a.i1].t + 0.5 / fps })).filter(a => a.to - a.td < 0.4);
+  const pas = [];
+  for (let i = 1; i < T.length; i++) { const a = T[i - 1], b = T[i]; if (a.c === b.c) continue;
+    pas.push({ n: pas.length + 1, t: b.td, x: xm(b.td, p), long: xm(b.td, p) - xm(a.td, p), freq: 1 / (b.td - a.td), contact: b.to - b.td, vol: b.td - a.to, pied: b.c === 'pg' ? 'G' : 'D' }); }
+  const ok = pas.filter(s => s.long > 0.3 && s.long < 3 && s.freq > 2.5 && s.freq < 7);
+  if (!ok.length) return null;
+  const moy = k => ok.reduce((s, z) => s + z[k], 0) / ok.length;
+  return { pas: ok, moy: { long: moy('long'), freq: moy('freq'), contact: moy('contact'), vol: moy('vol') } };
+}
+function rendreFoulees() {
+  const F = P.foulees; if (!F) { $('foulees').innerHTML = '<div class="warn">Pas assez d\'appuis détectés : athlète trop petit à l\'image, flou, ou caché. Filme plus près (×1, 240 i/s, bonne lumière).</div>'; return; }
+  const cell = (k, v, u) => '<div><span>' + k + '</span><b>' + v + '</b> ' + u + '</div>', f = FPS();
+  $('foulees').innerHTML = '<div class="kv">' + cell('Pas détectés', F.pas.length, '') + cell('Fréquence moy.', fmt(F.moy.freq, 2), 'pas/s') + cell('Longueur moy.', fmt(F.moy.long, 2), 'm') + cell('Contact moy.', fmt(F.moy.contact * 1000, 0), 'ms') + cell('Envol moy.', fmt(F.moy.vol * 1000, 0), 'ms') + '</div>' +
+    '<div class="scroll"><table><tr><th>Pas</th><th>Pied</th><th>Appui à</th><th>Longueur</th><th>Fréquence</th><th>Contact</th><th>Envol</th></tr>' +
+    F.pas.map(s => '<tr><td>' + s.n + '</td><td>' + s.pied + '</td><td>' + fmt(s.x, 1) + ' m</td><td>' + fmt(s.long, 2) + ' m</td><td>' + fmt(s.freq, 2) + '</td><td>' + fmt(s.contact * 1000, 0) + ' ms</td><td>' + fmt(s.vol * 1000, 0) + ' ms</td></tr>').join('') + '</table></div>' +
+    '<p class="note">Expérimental. Temps à ± ' + fmt(1000 / f, 0) + ' ms (1 image). Longueur de pas = distance parcourue par le bassin entre deux appuis (modèle). Vérifie quelques appuis à l\'œil avant d\'en tirer des conclusions.</p>';
+}
+
+/* =================== Enregistrement dans l'appli FV (même session que fv.html) =================== */
+const FV_API_URL = '';
+const apiUrl = () => FV_API_URL || (() => { try { return localStorage.getItem('fv_api') || ''; } catch (e) { return ''; } })();
+const tok = v => { try { if (v === undefined) return localStorage.getItem('fv_token'); if (v === null) localStorage.removeItem('fv_token'); else localStorage.setItem('fv_token', v); } catch (e) { return null; } };
+function api(payload) {
+  if (!apiUrl()) return Promise.reject(new Error('Ouvre d\'abord l\'appli Profil force-vitesse (fv.html) et connecte-toi une fois.'));
+  return fetch(apiUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', redirect: 'follow', body: JSON.stringify(Object.assign({ token: tok() }, payload)) })
+    .then(r => r.json(), () => { throw new Error('Pas de connexion avec le classeur.'); })
+    .then(res => { if (res.ok) return res.data; if (res.error === 'SESSION') { tok(null); majLogin(); throw new Error('Session terminée : retape ton code.'); } throw new Error(res.error); });
+}
+const msgS = (t, ok) => { $('saveMsg').innerHTML = t ? '<span class="' + (ok ? 'okb' : 'warn') + '" style="display:block">' + t + '</span>' : ''; };
+function majLogin() { $('loginBox').hidden = !!tok() || !apiUrl(); if (!apiUrl()) msgS('Pour enregistrer : ouvre une fois l\'appli <a href="fv.html">Profil force-vitesse</a> et connecte-toi.'); }
+function chargerListe() { if (!tok()) return; api({ op: 'liste' }).then(d => { P.noms = (d.athletes || []).map(a => a.nom); $('listeAth').innerHTML = P.noms.map(n => '<option value="' + esc(n) + '">').join(''); }).catch(() => {}); }
+try { $('cmail').value = localStorage.getItem('fv_email') || ''; } catch (e) {}
+const mailOk = () => { const m = $('cmail').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) { msgS('Adresse mail invalide.'); return null; } try { localStorage.setItem('fv_email', m); } catch (e) {} return m; };
+$('bEnvoi').onclick = () => { const m = mailOk(); if (!m) return; api({ op: 'envoyerCode', email: m }).then(() => msgS('Code envoyé à ' + m + '.', true)).catch(e => msgS(e.message)); };
+$('bLogin').onclick = () => { const c = $('ccode').value.trim(), m = mailOk(); if (!c || !m) return; api({ op: 'login', email: m, code: c }).then(d => { tok(d.token); majLogin(); msgS('Connecté.', true); chargerListe(); }).catch(e => msgS(e.message)); };
+$('bSave').onclick = () => {
+  const R = P.res; if (!R) return;
+  if (!tok()) { majLogin(); if (apiUrl()) msgS('Connecte-toi d\'abord avec le code de l\'appli force-vitesse.'); return; }
+  const nom = $('nom').value.trim(); if (!nom) { msgS('Indique le nom de l\'athlète (étape 1).'); return; }
+  if (R.enregistre) { msgS('Ce test est déjà enregistré.', true); return; }
+  if (P.noms && P.noms.length && !P.noms.some(n => n.toLowerCase() === nom.toLowerCase()) && !$('bSave').dataset.ok) { $('bSave').dataset.ok = '1'; msgS('« ' + esc(nom) + ' » n\'a encore aucun test. Nouvel athlète ? Vérifie l\'orthographe puis touche à nouveau « Enregistrer ».'); return; }
+  delete $('bSave').dataset.ok;
+  if (R.lance) {
+    const lt = { id: 'lc-' + (nom + $('dTest').value + R.tFin.toFixed(3)).split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7), nom, date: $('dTest').value, elan: P.proto.E, zone: R.dFin, temps: +R.tFin.toFixed(3),
+      vMoy: +R.vMoy.toFixed(3), vBest: +R.best.v.toFixed(3), tranche: R.best.de + '-' + R.best.a + ' m', cadence: FPS(), remarque: ['piquets (caméra ' + (R.geo ? R.geo.Dp : P.proto.Dp) + ' m)', $('rem').value.trim()].filter(Boolean).join(' · ') };
+    $('bSave').disabled = true; msgS('');
+    api({ op: 'saveLance', test: lt }).then(d => { R.enregistre = true; $('bSave').textContent = 'Enregistré ✓'; window.fvSignal({ nom: d.nom || nom });
+      msgS(d.deja ? 'Ce test était déjà enregistré.' : 'Test lancé enregistré pour ' + esc(d.nom || nom) + '.' + (d.plan ? (d.plan.ok ? '<br>Plan d\'entraînement : onglet « Profil FV (auto) » mis à jour (' + esc(d.plan.titre) + ').' : '<br>Plan d\'entraînement non mis à jour : ' + esc(d.plan.msg)) : ''), true); })
+      .catch(e => { $('bSave').disabled = false; msgS(e.message); });
+    return;
+  }
+  const sp = {}; if (R.geo) { for (let d = 5; d <= Math.min(30, R.dFin + 1e-9); d += 5) sp[d] = +tA(d, R.p).toFixed(3); } else R.pts.forEach(([d, t]) => { if (d % 5 === 0 && d <= 30) sp[d] = +t.toFixed(3); });
+  const fv = R.fv || {}, fo = P.foulees && P.foulees.moy, pr = P.proto;
+  const test = { id: 'pq-' + (nom + $('dTest').value + R.pts.map(x => x[1].toFixed(3)).join('')).split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7), nom, date: $('dTest').value,
+    remarque: ['piquets (caméra ' + (R.geo ? R.geo.Dp : pr.Dp) + ' m, ligne ' + (R.geo ? R.geo.e : pr.e) + ' m' + (R.geo ? ', géométrie corrigée' : '') + ')', $('rem').value.trim(), fo ? 'pas ' + fo.freq.toFixed(2) + '/s × ' + fo.long.toFixed(2) + ' m, contact ' + Math.round(fo.contact * 1000) + ' ms' : ''].filter(Boolean).join(' · '),
+    masse: num('masse'), taille: num('taille'), temp: num('temp'), splits: sp, vmax: R.p.v, tau: R.p.tau,
+    fv: { F0: fv.F0, V0: fv.V0, Pmax: fv.Pmax, RFmax: fv.RFmax, DRF: fv.DRF, RF10: fv.RF10 }, distance: R.dFin, depart: 'mvt', ralenti: 1, cadence: FPS(), valide: true, nVal: R.pts.length,
+    camera: null, rmse: +R.rmse.toFixed(3), couverture: 100, mesures: R.pts, source: 'video', methode: 'piquets', foulees: fo || null };
+  $('bSave').disabled = true; msgS('');
+  api({ op: 'save', test }).then(d => { R.enregistre = true; $('bSave').textContent = 'Enregistré ✓'; window.fvSignal({ nom: d.nom || nom }); msgS(d.deja ? 'Ce test était déjà enregistré.' : 'Test enregistré pour ' + esc(d.nom || nom) + '.' + (document.documentElement.classList.contains('embed') ? '' : ' <a href="fv.html">Voir son profil force-vitesse</a>') + (d.plan ? (d.plan.ok ? '<br>Plan d\'entraînement : onglet « Profil FV (auto) » mis à jour (' + esc(d.plan.titre) + ').' : '<br>Plan d\'entraînement non mis à jour : ' + esc(d.plan.msg)) : ''), true); })
+    .catch(e => { $('bSave').disabled = false; msgS(e.message); });
+};
+/* =================== Envoi dans le plan d'entraînement =================== */
+const msgP = (t, ok) => { $('planMsg').innerHTML = t ? '<span class="' + (ok ? 'okb' : 'warn') + '" style="display:block">' + t + '</span>' : ''; };
+function valeursPlan() {
+  const R = P.res, fv = R.fv || {}, v = {};
+  if (R.lance) { v.vLance = +R.vMoy.toFixed(2); return v; }
+  const t30 = R.pts.find(x => x[0] === 30); if (t30) v.t30 = +t30[1].toFixed(3); else if (R.geo && R.dFin >= 29) v.t30 = +tA(30, R.p).toFixed(3);
+  if (fv.F0) { v.F0 = +fv.F0.toFixed(2); v.V0 = +fv.V0.toFixed(2); v.Pmax = +fv.Pmax.toFixed(1); v.DRF = +fv.DRF.toFixed(4); v.RFmax = +fv.RFmax.toFixed(3); if (fv.RF10) v.RF10 = +fv.RF10.toFixed(3); }
+  if (num('masse')) v.masse = num('masse'); return v;
+}
+$('bPlan').onclick = () => {
+  if (!P.res) return; const nom = $('nom').value.trim(); if (!nom) { msgP('Indique le nom de l\'athlète (étape 1).'); return; }
+  if (!tok()) { majLogin(); msgP(apiUrl() ? 'Connecte-toi d\'abord : ouvre l\'appli <a href="fv.html">Profil force-vitesse</a> et entre ton code, puis reviens ici.' : 'Ouvre une fois l\'appli <a href="fv.html">Profil force-vitesse</a> et connecte-toi.'); return; }
+  $('bPlan').disabled = true; msgP(''); $('planCols').innerHTML = '';
+  api({ op: 'planInfo', nom, cles: Object.keys(valeursPlan()) }).then(d => {
+    $('planCols').innerHTML = '<p class="note">Plan trouvé : <a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.titre) + '</a>. Colonne du bilan :</p><div class="row">' +
+      d.colonnes.map(c => '<button data-pc="' + c.c + '" class="' + (c.rempli ? '' : 'p') + '">' + esc(c.titre) + (c.rempli ? ' (déjà rempli)' : '') + '</button>').join('') + '</div>';
+    $('planCols').querySelectorAll('[data-pc]').forEach(b => b.onclick = () => envoyerPlan(nom, +b.dataset.pc, false));
+  }).catch(e => msgP(e.message)).finally(() => $('bPlan').disabled = false);
+};
+function envoyerPlan(nom, col, remplacer) {
+  const v = valeursPlan(); if (!Object.keys(v).length) { msgP('Rien à envoyer : indique masse et taille pour le profil.'); return; }
+  msgP('Envoi…', true);
+  api({ op: 'versPlan', nom, col, valeurs: v, remplacer, note: (P.res.lance ? P.res.dFin + ' m lancé, élan ' + P.proto.E + ' m, ' : 'Méthode piquets ') + new Date($('dTest').value).toLocaleDateString('fr-FR') + ' (' + FPS() + ' i/s' + (P.res.lance ? ')' : ', écart max ' + Math.round(Math.abs(P.res.pire.r) * 100) + ' cm)') }).then(d => {
+    if (d.deja) { $('planMsg').innerHTML = '<span class="warn" style="display:block">Cette colonne contient déjà : ' + d.deja.map(esc).join(' · ') + '.<br><button class="r" id="bPlanOui" style="margin-top:8px">Remplacer</button></span>'; $('bPlanOui').onclick = () => envoyerPlan(nom, col, true); return; }
+    msgP('Envoyé dans « ' + esc(d.titre) + ' », colonne ' + esc(d.colonne) + ' : ' + d.ok.map(esc).join(', ') + '. <a href="' + esc(d.url) + '" target="_blank" rel="noopener">Ouvrir le plan</a>', true);
+  }).catch(e => msgP(e.message));
+}
+$('dTest').value = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+try { const q = new URLSearchParams(location.search).get('nom'); if (q) $('nom').value = q; } catch (e) {}
+majLogin(); chargerListe();
+window.__P = P; window.__EV = () => EV; window.__appuis = appuis; window.__voir = voir;
+}
+</script>
+</body>
+</html>
