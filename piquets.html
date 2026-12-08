@@ -36,6 +36,7 @@ th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white
 .scroll{overflow-x:auto}
 .stage{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;background:#000}.stage canvas{display:block;width:100%;height:auto;touch-action:manipulation}
 .frow{display:flex;align-items:center;gap:6px;margin-top:10px}.frow input{flex:1;margin:0;padding:0;accent-color:var(--piste);height:32px}.frow button{min-width:46px;padding:0 8px}
+.outil{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}.outil span{font-size:14px;color:var(--soft)}.outil button{min-height:38px;padding:6px 12px;background:var(--bg);border:1.5px solid var(--line)}.outil button[aria-pressed="true"]{border-color:var(--rouge);color:var(--rouge)}
 .ev td button{min-height:36px;padding:6px 10px}.ev tr.cur td{background:rgba(58,209,232,.1)}.val{color:var(--ok);font-weight:700}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
 .kv div{background:var(--bg);border-radius:12px;padding:8px 10px}.kv span{display:block;font-size:13px;color:var(--soft)}.kv b{font-family:"Barlow Condensed";font-size:26px}
@@ -121,8 +122,10 @@ window.fvSignal = m => { try { if (window.parent !== window) parent.postMessage(
 <section class="card off" id="s2">
   <p class="lock">🔒 Choisis d'abord la vidéo.</p>
   <h2><i>2</i>Pointer les passages</h2>
-  <p class="note" id="pInfo">Va à l'image du premier mouvement et valide. L'appli saute ensuite près de chaque piquet : ajuste image par image jusqu'à la première image où le bassin a dépassé le piquet.</p>
+  <p class="note" id="pInfo">Va à l'image du premier mouvement et valide. L'appli saute ensuite près de chaque piquet : ajuste image par image jusqu'à la première image où le bassin a dépassé le piquet.<br><b>Pour affiner</b> : sur cette image, touche le <b>piquet</b> puis le <b>bassin</b> ; recule d'une image (◀) et refais pareil. L'appli calcule l'instant exact du passage entre les deux images. Le trait orange (ligne de visée) reste affiché pour voir le franchissement.</p>
+  <div class="outil" role="radiogroup" aria-label="Ce que tu touches sur l'image"><span>Toucher :</span><button data-o="piq" aria-pressed="true">Piquet</button><button data-o="han" aria-pressed="false">Bassin</button><button data-o="zoom" aria-pressed="false">Zoom</button><button data-o="eff" aria-pressed="false" title="Effacer les points de cette image">Effacer</button></div>
   <div class="stage"><canvas id="cv"></canvas></div>
+  <p class="note" id="affMsg"></p>
   <div class="frow"><button data-dk="-10">−10</button><button data-dk="-1" aria-label="Image précédente">◀</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Parcourir la vidéo"><button data-dk="1" aria-label="Image suivante">▶</button><button data-dk="10">+10</button></div>
   <p class="note" id="imgInfo"></p>
   <div class="row"><button class="r" id="bIci" style="flex:1">Valider : <span id="evNom">départ</span></button><button id="bZoom">Zoom ×2</button></div>
@@ -300,7 +303,7 @@ function majEvenements() {
 const tEv = k => EV.ok[k] == null || EV.ok.dep == null ? null : (EV.ok[k] - EV.ok.dep) / FPS();
 function listeEv() {
   const e = EV.liste.find(x => x.k === EV.cur); $('evNom').textContent = e.nom;
-  $('evList').innerHTML = '<tr><th>Événement</th><th>Image</th><th>Temps</th><th></th></tr>' + EV.liste.map(x => '<tr class="' + (x.k === EV.cur ? 'cur' : '') + '"><td>' + (x.d ? 'Piquet ' : '') + x.nom + '</td><td>' + (EV.ok[x.k] != null ? '<span class="val">' + EV.ok[x.k] + '</span>' : '–') + '</td><td>' + (x.d && tEv(x.k) != null ? fmt(tEv(x.k), 3) + ' s' : '') + '</td><td><button data-ek="' + x.k + '">' + (EV.ok[x.k] != null ? 'Revoir' : 'Pointer') + '</button></td></tr>').join('');
+  $('evList').innerHTML = '<tr><th>Événement</th><th>Image</th><th>Temps</th><th></th></tr>' + EV.liste.map(x => '<tr class="' + (x.k === EV.cur ? 'cur' : '') + '"><td>' + (x.d ? 'Piquet ' : '') + x.nom + '</td><td>' + (EV.ok[x.k] != null ? '<span class="val">' + (Number.isInteger(EV.ok[x.k]) ? EV.ok[x.k] : fmt(EV.ok[x.k], 2) + ' ✦') + '</span>' : '–') + '</td><td>' + (x.d && tEv(x.k) != null ? fmt(tEv(x.k), 3) + ' s' : '') + '</td><td><button data-ek="' + x.k + '">' + (EV.ok[x.k] != null ? 'Revoir' : 'Pointer') + '</button></td></tr>').join('');
   $('evList').querySelectorAll('[data-ek]').forEach(b => b.onclick = () => choisir(b.dataset.ek));
   const n = EV.liste.filter(x => x.d && EV.ok[x.k] != null).length;
   const lance = P.proto.lance; $('bCalc').disabled = !(EV.ok.dep != null && n >= (lance ? 1 : 3));
@@ -321,11 +324,27 @@ async function voir(k) {
   P.k = Math.max(0, Math.min(nImg() - 1, Math.round(k))); await seek(tImg(P.k)); dessine();
   $('scrub').value = Math.round(1000 * P.k / Math.max(1, nImg() - 1));
   $('imgInfo').textContent = 'Image ' + P.k + ' · ' + fmt(P.k / FPS(), 3) + ' s dans la vidéo' + (EV.ok.dep != null ? ' · ' + fmt((P.k - EV.ok.dep) / FPS(), 3) + ' s depuis le départ' : '');
+  if (!(P.taps[P.k] || {}).piq) outil(P.outil === 'zoom' ? 'zoom' : 'piq'); majAff();
 }
+/* Vue (zoom ×2 ou image entière) : passage coordonnées image (0-1) ↔ canevas */
+function vue() { if (!P.zoom) return { sx: 0, sy: 0, sw: VW, sh: VH }; const sw = VW / 2, sh = VH / 2; return { sx: Math.min(Math.max(P.zoom[0] * VW - sw / 2, 0), VW - sw), sy: Math.min(Math.max(P.zoom[1] * VH - sh / 2, 0), VH - sh), sw, sh }; }
+const versCv = (u, v) => { const z = vue(); return [(u * VW - z.sx) / z.sw * cv.width, (v * VH - z.sy) / z.sh * cv.height]; };
+P.taps = {}; P.marq = {}; P.outil = 'piq';
+function nomEv() { const e = EV && EV.liste.find(x => x.k === EV.cur); return e ? (e.d ? e.nom : (P.proto.lance ? 'entrée' : 'départ')) : ''; }
 function dessine() {
-  const W = cv.width, H = cv.height;
-  if (P.zoom) { const z = 2, sw = VW / z, sh = VH / z, sx = Math.min(Math.max(P.zoom[0] * VW - sw / 2, 0), VW - sw), sy = Math.min(Math.max(P.zoom[1] * VH - sh / 2, 0), VH - sh); ctx.drawImage(vid, sx, sy, sw, sh, 0, 0, W, H); }
-  else ctx.drawImage(vid, 0, 0, W, H);
+  const W = cv.width, H = cv.height, z = vue();
+  ctx.drawImage(vid, z.sx, z.sy, z.sw, z.sh, 0, 0, W, H);
+  const kk = W / 640, T = P.taps[P.k] || {};
+  // ligne de visée : piquet touché sur cette image, sinon sur une image voisine (trait pointillé, à recaler si la caméra a tourné)
+  let piq = T.piq, proche = null;
+  if (!piq) for (let d = 1; d <= 6 && !piq; d++) { const a = P.taps[P.k - d] || {}, b = P.taps[P.k + d] || {}; if (a.piq) { piq = a.piq; proche = P.k - d; } else if (b.piq) { piq = b.piq; proche = P.k + d; } }
+  if (piq) { const [x] = versCv(piq.u, piq.v); ctx.save(); ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 2.5 * kk; if (proche != null) { ctx.setLineDash([10 * kk, 8 * kk]); ctx.globalAlpha = .7; }
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); ctx.restore();
+    ctx.font = '700 ' + Math.round(14 * kk) + 'px system-ui'; const lab = nomEv() + (proche != null ? ' (image ' + proche + ')' : ''), w = ctx.measureText(lab).width;
+    ctx.fillStyle = 'rgba(255,138,61,.92)'; ctx.fillRect(Math.min(W - w - 12 * kk, x + 6 * kk), H - 30 * kk, w + 10 * kk, 22 * kk); ctx.fillStyle = '#2a1200'; ctx.fillText(lab, Math.min(W - w - 7 * kk, x + 11 * kk), H - 14 * kk); }
+  if (T.han) { const [x, y] = versCv(T.han.u, T.han.v); ctx.save(); ctx.strokeStyle = '#3ad1e8'; ctx.fillStyle = '#3ad1e8'; ctx.lineWidth = 2 * kk;
+    ctx.beginPath(); ctx.moveTo(x, y - 40 * kk); ctx.lineTo(x, y + 40 * kk); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 6 * kk, 0, 7); ctx.fill(); ctx.restore();
+    if (T.piq) { const dpx = (T.han.u - T.piq.u) * VW; ctx.font = '700 ' + Math.round(13 * kk) + 'px system-ui'; ctx.fillStyle = '#3ad1e8'; ctx.fillText((dpx >= 0 ? '+' : '−') + Math.abs(dpx).toFixed(0) + ' px', x + 9 * kk, y - 10 * kk); } }
   const k = W / 640; ctx.font = '700 ' + Math.round(16 * k) + 'px system-ui'; ctx.fillStyle = 'rgba(14,17,22,.8)'; ctx.fillRect(6 * k, 6 * k, 250 * k, 28 * k);
   ctx.fillStyle = '#fff'; ctx.fillText('Image ' + P.k + (EV && EV.ok.dep != null ? ' · ' + fmt((P.k - EV.ok.dep) / FPS(), 3) + ' s' : ''), 14 * k, 26 * k);
 }
@@ -334,11 +353,35 @@ async function voirFluide(k) { cible = k; if (enSeek) return; enSeek = true; whi
 $('scrub').oninput = () => voirFluide(Math.round($('scrub').value / 1000 * (nImg() - 1)));
 document.querySelectorAll('#s2 [data-dk]').forEach(b => b.onclick = () => voirFluide(P.k + +b.dataset.dk));
 $('bZoom').onclick = () => { P.zoom = P.zoom ? null : [0.5, 0.5]; $('bZoom').textContent = P.zoom ? 'Image entière' : 'Zoom ×2'; dessine(); };
-cv.addEventListener('click', ev => { const r = cv.getBoundingClientRect(), u = (ev.clientX - r.left) / r.width, v = (ev.clientY - r.top) / r.height;
-  if (P.zoom) { P.zoom = null; $('bZoom').textContent = 'Zoom ×2'; } else { P.zoom = [u, v]; $('bZoom').textContent = 'Image entière'; } dessine(); });
+function outil(o) { P.outil = o; document.querySelectorAll('.outil [data-o]').forEach(b => b.setAttribute('aria-pressed', b.dataset.o === o)); }
+document.querySelectorAll('.outil [data-o]').forEach(b => b.onclick = () => { if (b.dataset.o === 'eff') { delete P.taps[P.k]; dessine(); majAff(); return; } outil(b.dataset.o); });
+cv.addEventListener('click', ev => { const r = cv.getBoundingClientRect(), cx = (ev.clientX - r.left) / r.width, cy = (ev.clientY - r.top) / r.height;
+  if (P.outil === 'zoom') { if (P.zoom) { P.zoom = null; $('bZoom').textContent = 'Zoom ×2'; } else { P.zoom = [cx, cy]; $('bZoom').textContent = 'Image entière'; } dessine(); return; }
+  const z = vue(), u = (z.sx + cx * z.sw) / VW, v = (z.sy + cy * z.sh) / VH;
+  (P.taps[P.k] = P.taps[P.k] || {})[P.outil] = { u, v };
+  if (P.outil === 'piq') outil('han');
+  if (!P.zoom && P.outil === 'han' && P.taps[P.k].han == null) {}
+  dessine(); majAff(); });
+/* Affinage : distance bassin − piquet (pixels de l'image) sur deux images voisines de signes opposés → instant du franchissement */
+function ecart(k) { const T = P.taps[k]; return T && T.piq && T.han ? (T.han.u - T.piq.u) * VW : null; }
+function affine(k) {
+  const a = ecart(k), b = ecart(k - 1), c = ecart(k + 1);
+  if (a != null && b != null && a * b < 0) return { f: k - 1 + Math.abs(b) / (Math.abs(b) + Math.abs(a)), entre: [k - 1, k] };
+  if (a != null && c != null && a * c < 0) return { f: k + Math.abs(a) / (Math.abs(a) + Math.abs(c)), entre: [k, k + 1] };
+  if (a === 0) return { f: k, entre: [k, k] };
+  return null;
+}
+function majAff() {
+  if (!EV) return; const A = affine(P.k), a = ecart(P.k), nb = (P.taps[P.k] || {});
+  $('affMsg').innerHTML = A ? '<b style="color:var(--ok)">Passage affiné : image ' + fmt(A.f, 2) + '</b> (entre les images ' + A.entre[0] + ' et ' + A.entre[1] + ', précision ≈ ± ' + fmt(250 / FPS(), 1) + ' ms). Appuie sur « Valider ».'
+    : a != null ? 'Bassin ' + (Math.abs(a) < 0.5 ? 'pile sur' : 'à ' + Math.abs(a).toFixed(0) + ' px du') + ' piquet. Va à l\'image voisine où il est de l\'autre côté (◀ ou ▶) et touche encore piquet puis bassin.'
+    : nb.piq ? 'Touche maintenant le bassin (centre des hanches).' : 'Touche le piquet, puis le bassin (facultatif, pour affiner).';
+}
 document.addEventListener('keydown', ev => { if (!EV || ev.target.tagName === 'INPUT') return; if (ev.key === 'ArrowRight') voirFluide(P.k + (ev.shiftKey ? 10 : 1)); if (ev.key === 'ArrowLeft') voirFluide(P.k - (ev.shiftKey ? 10 : 1)); });
 $('bIci').onclick = async () => {
-  EV.ok[EV.cur] = P.k;
+  const A = EV.cur === 'dep' && !P.proto.lance ? null : affine(P.k);
+  EV.ok[EV.cur] = A ? +A.f.toFixed(3) : P.k;
+  const T = P.taps[P.k] || {}; P.marq[EV.cur] = { f: P.k, u: T.piq ? T.piq.u : T.han ? T.han.u : null, v: T.piq ? T.piq.v : T.han ? T.han.v : null, fin: !!A };
   // ordre : les passages doivent croître
   const pts = EV.liste.filter(x => EV.ok[x.k] != null).map(x => EV.ok[x.k]);
   if (pts.some((v, i) => i && v <= pts[i - 1])) $('evMsg').textContent = 'Attention : les images pointées ne sont pas dans l\'ordre. Revois le dernier pointage.';
@@ -463,6 +506,12 @@ function dessineStory(k) {
   sx.fillText(($('nom').value.trim() || 'Test') + ' · ' + R.dFin + ' m' + (R.lance ? ' lancé' : ''), 40, 70);
   sx.fillStyle = COL.mut; sx.font = F(26, 400); sx.fillText('Méthode piquets · ' + FPS() + ' i/s · ' + ($('dTest').value ? new Date($('dTest').value).toLocaleDateString('fr-FR') : ''), 40, 112);
   sx.drawImage(vid, 0, 150, SW, VHs);
+  // repères touchés au pointage : ligne de départ et ligne de visée de chaque piquet, affichées autour de leur image
+  EV.liste.forEach(e => { const m = P.marq[e.k]; if (!m || m.u == null) return; const dep = e.k === 'dep', fen = dep ? [m.f - 0.3 * FPS(), m.f + 0.6 * FPS()] : [m.f - 0.06 * FPS(), m.f + 0.06 * FPS()];
+    if (k < fen[0] || k > fen[1]) return; const x = m.u * SW, lab = dep ? (P.proto.lance ? 'Entrée de zone' : 'Départ') : (P.proto.lance ? 'zone ' : '') + e.d + ' m';
+    sx.save(); sx.strokeStyle = dep ? '#4ade80' : COL.or; sx.lineWidth = 5; sx.beginPath(); sx.moveTo(x, 150); sx.lineTo(x, 150 + VHs); sx.stroke();
+    sx.font = F(34, 800); const w = sx.measureText(lab).width, bx = Math.min(SW - w - 30, Math.max(10, x - w / 2 - 10));
+    sx.fillStyle = dep ? '#4ade80' : COL.or; rr(bx, 150 + VHs - 70, w + 20, 54, 10); sx.fillStyle = '#0e1116'; sx.fillText(lab, bx + 10, 150 + VHs - 30); sx.restore(); });
   // repère du piquet franchi
   const passe = R.pts.filter(([d, tt]) => t >= tt && t - tt < 0.25).pop();
   if (passe) { sx.fillStyle = 'rgba(14,17,22,.85)'; sx.fillRect(24, 174, 210, 80); sx.fillStyle = COL.or; sx.font = F(56, 800); sx.fillText(fmt(passe[2] != null ? passe[2] : passe[0], 0) + ' m', 44, 236); }
@@ -582,7 +631,7 @@ $('bExport').onclick = async () => {
   const nomF = ($('nom').value.trim() || 'sprint').replace(/[^\wÀ-ÿ-]+/g, '_') + '_' + ($('dTest').value || 'test') + '.' + ext, file = new File([blob], nomF, { type: blob.type });
   $('bExport').disabled = false;
   if (navigator.canShare && navigator.canShare({ files: [file] })) { $('expMsg').innerHTML = 'Vidéo prête (' + fmt(blob.size / 1e6, 1) + ' Mo). '; const b = document.createElement('button'); b.className = 'p'; b.textContent = 'Partager / Enregistrer dans Photos'; b.onclick = () => navigator.share({ files: [file] }).catch(() => {}); $('expMsg').appendChild(b); }
-  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nomF; a.className = 'btnl'; a.textContent = 'Télécharger ' + nomF; $('expMsg').innerHTML = 'Vidéo prête (' + fmt(blob.size / 1e6, 1) + ' Mo). '; $('expMsg').appendChild(a); }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nomF; a.target = '_self'; a.className = 'btnl'; a.textContent = 'Télécharger ' + nomF; $('expMsg').innerHTML = 'Vidéo prête (' + fmt(blob.size / 1e6, 1) + ' Mo). '; $('expMsg').appendChild(a); }
 };
 
 /* =================== Foulées : squelette (MediaPipe) =================== */
