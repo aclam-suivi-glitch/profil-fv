@@ -34,6 +34,7 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:600}
 table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--soft);font-weight:600}
 .scroll{overflow-x:auto}
+.fgr{width:100%;height:auto;margin-top:6px;background:var(--bg);border-radius:12px}details{margin-top:12px}summary{cursor:pointer;color:var(--soft)}.kv span+span{font-size:12px;margin-top:2px}
 .stage{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;background:#000}.stage canvas{display:block;width:100%;height:auto;touch-action:manipulation}
 .frow{display:flex;align-items:center;gap:6px;margin-top:10px}.frow input{flex:1;margin:0;padding:0;accent-color:var(--piste);height:32px}.frow button{min-width:46px;padding:0 8px}
 .outil{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}.outil span{font-size:14px;color:var(--soft)}.outil button{min-height:38px;padding:6px 12px;background:var(--bg);border:1.5px solid var(--line)}.outil button[aria-pressed="true"]{border-color:var(--rouge);color:var(--rouge)}
@@ -651,52 +652,203 @@ $('bPose').onclick = async () => {
   const R = P.res; if (!R) return; $('bPose').disabled = true;
   try { $('poseMsg').textContent = 'Chargement du modèle…'; await chargerPose(); }
   catch (e) { $('poseMsg').textContent = 'Modèle indisponible (connexion internet ?).'; $('bPose').disabled = false; return; }
-  pc.width = Math.min(960, VW); pc.height = Math.round(pc.width * VH / VW);
-  const k0 = EV.ok.dep, k1 = EV.ok.dep + Math.round((R.tFin + 0.15) * FPS()), pasI = FPS() > 160 ? 2 : 1, D = []; let prev = null, ts = 0;
+  // recadrage : après la 1re détection, on n'analyse qu'un carré centré sur l'athlète, agrandi à 640 px
+  // (un athlète de 150 px à l'image devient ≈ 450 px : pieds bien plus nets pour l'IA). Image entière si on le perd.
+  const k0 = EV.ok.dep, k1 = EV.ok.dep + Math.round((R.tFin + 0.15) * FPS()), pasI = FPS() > 250 ? 2 : 1, D = []; let prev = null, perdu = 0, ts = 0;
+  const lm2 = (lm, bx) => lm.map(q => ({ x: (bx.x + q.x * bx.w) / VW, y: (bx.y + q.y * bx.h) / VH, v: q.visibility }));
   for (let k = k0; k <= k1; k += pasI) {
-    await seek(tImg(k)); pcx.drawImage(vid, 0, 0, pc.width, pc.height); ts += 34;
+    await seek(tImg(k)); ts += 34;
+    let bx;
+    if (prev && perdu < 4) { const c = Math.min(VH, Math.max(240, prev.tailleP * 2.6)); bx = { x: Math.min(VW - c, Math.max(0, prev.hip[0] * VW - c / 2)), y: Math.min(VH - c, Math.max(0, prev.hip[1] * VH - c * 0.45)), w: c, h: c }; pc.width = 640; pc.height = 640; }
+    else { bx = { x: 0, y: 0, w: VW, h: VH }; pc.width = Math.min(1280, VW); pc.height = Math.round(pc.width * VH / VW); }
+    pcx.drawImage(vid, bx.x, bx.y, bx.w, bx.h, 0, 0, pc.width, pc.height);
     let r; try { r = POSE.detectForVideo(pc, ts); } catch (e) { r = null; }
     let best = null, bd = 1e9;
-    (r && r.landmarks || []).forEach(lm => {
-      const hip = [(lm[23].x + lm[24].x) / 2, (lm[23].y + lm[24].y) / 2], d = prev ? Math.hypot(hip[0] - prev[0], hip[1] - prev[1]) : 0;
-      const bas = i => Math.max(lm[i].y, lm[i + 2].y);                     // talon 29/30, pointe 31/32
+    (r && r.landmarks || []).forEach(l0 => { const lm = lm2(l0, bx);
+      const hip = [(lm[23].x + lm[24].x) / 2, (lm[23].y + lm[24].y) / 2], d = prev ? Math.hypot(hip[0] - prev.hip[0], hip[1] - prev.hip[1]) : 0;
+      const ep = [(lm[11].x + lm[12].x) / 2, (lm[11].y + lm[12].y) / 2], tronc = Math.hypot((ep[0] - hip[0]) * VW / VH, ep[1] - hip[1]);
       const taille = Math.max(lm[29].y, lm[30].y, lm[31].y, lm[32].y) - Math.min(lm[0].y, lm[11].y, lm[12].y);
-      if (d < bd && taille > 0.03) { bd = d; best = { k, t: (k - k0) / FPS(), hip, pg: bas(29), pd: bas(30), xg: (lm[29].x + lm[31].x) / 2, xd: (lm[30].x + lm[32].x) / 2, taille }; }
-    });
-    if (best && (!prev || bd < 0.15)) { D.push(best); prev = best.hip; }
+      const pied = (h, o) => ({ hx: lm[h].x, hy: lm[h].y, tx: lm[o].x, ty: lm[o].y });           // talon 29/30, pointe 31/32
+      if (d < bd && taille > 0.03) { bd = d; best = { k, t: (k - k0) / FPS(), hip, tronc, taille, tailleP: taille * VH, g: pied(29, 31), d: pied(30, 32),
+        pg: Math.max(lm[29].y, lm[31].y), pd: Math.max(lm[30].y, lm[32].y), xg: (lm[29].x + lm[31].x) / 2, xd: (lm[30].x + lm[32].x) / 2 }; } });
+    if (best && (!prev || bd < 0.15)) { D.push(best); prev = best; perdu = 0; } else perdu++;
     if ((k - k0) % (10 * pasI) === 0) $('poseMsg').textContent = 'Squelette : ' + Math.round((k - k0) / (k1 - k0) * 100) + ' %';
   }
-  P.poseD = D; P.foulees = appuis(D, R.p, FPS() / pasI); rendreFoulees(); $('bPose').disabled = false;
+  P.poseD = D; P.foulees = appuis(D, R.p, FPS() / pasI, optFoulees()); rendreFoulees(); $('bPose').disabled = false; if (P.foulees && R.enregistre && R.idTest) envoyerFoulees();
   $('poseMsg').textContent = D.length < 0.6 * (k1 - k0) / pasI ? 'Athlète détecté sur ' + Math.round(D.length / ((k1 - k0) / pasI) * 100) + ' % des images seulement : résultats incomplets.' : 'Squelette suivi sur ' + D.length + ' images.';
 };
-function appuis(D, p, fps) {
+// Entrée D : une entrée par image analysée { t, hip:[x,y], taille, g:{hx,hy,tx,ty}, d:{…} } (coordonnées normalisées image).
+// Principe : un pied est en appui quand il est au niveau du sol ET qu'il recule par rapport au bassin à la vitesse de
+// course (il est immobile au sol pendant que le corps avance). Ce critère ne dépend ni de la rotation de la caméra ni
+// des étiquettes gauche/droite du squelette (souvent inversées de profil) : on suit les deux pieds par continuité,
+// on impose l'alternance, et un pas manqué est estimé à partir du rythme des pas voisins.
+function appuis(D, p, fps, opt) {
+  opt = opt || {};
+  const asp = opt.aspect || 16 / 9, Um = (opt.taille || 1.78) * 0.29, xmF = opt.xm || xm, vmF = opt.vm || vm;
+  D = (D || []).filter(e => e && e.g && e.d && isFinite(e.hip[0])).sort((a, b) => a.t - b.t);
   if (D.length < 20) return null;
-  const n = D.length, W = Math.max(3, Math.round(0.25 * fps)), sol = [];
-  for (let i = 0; i < n; i++) { let m = -1; for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) m = Math.max(m, D[j].pg, D[j].pd); sol.push(m); }
-  const C = [];
-  ['pg', 'pd'].forEach(c => { let cur = null;
-    for (let i = 0; i < n; i++) { const tol = 0.02 * D[i].taille, au = D[i][c] >= sol[i] - tol;
-      if (au) { if (!cur) cur = { c, i0: i }; cur.i1 = i; }
-      if ((!au || i === n - 1) && cur) { if (cur.i1 - cur.i0 + 1 >= Math.max(2, Math.round(0.03 * fps))) C.push(cur); cur = null; } } });
-  C.sort((a, b) => a.i0 - b.i0);
-  // deux appuis consécutifs du même pied fusionnent s'ils se touchent presque ; appuis trop courts écartés
-  const A = []; C.forEach(c => { const l = A[A.length - 1]; if (l && l.c === c.c && c.i0 - l.i1 <= 2) l.i1 = c.i1; else A.push(Object.assign({}, c)); });
-  const T = A.map(a => ({ c: a.c, td: D[a.i0].t - 0.5 / fps, to: D[a.i1].t + 0.5 / fps })).filter(a => a.to - a.td < 0.4);
+  const n = D.length, med = a => { const s = a.filter(isFinite).slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
+  // sens de course : la pointe du pied est devant le talon
+  const s = Math.sign(med(D.flatMap(e => [e.g.tx - e.g.hx, e.d.tx - e.d.hx]))) || 1;
+  // échelle = longueur du tronc (épaules → bassin), lissée : ne dépend pas des pieds ni de la perspective du sol
+  const U0 = D.map(e => e.tronc || 0.32 * e.taille), T = D.map((_, i) => med(U0.slice(Math.max(0, i - 10), i + 11)));
+  // 1) pieds suivis par continuité : on échange gauche/droite quand c'est l'association la plus proche
+  const pos = f => [((f.hx + f.tx) / 2) * asp, Math.max(f.hy, f.ty)];
+  const A = [], B = []; let swaps = 0;
+  for (let i = 0; i < n; i++) {
+    let a = D[i].g, b = D[i].d;
+    if (i) { const pa = pos(A[i - 1]), pb = pos(B[i - 1]), qa = pos(a), qb = pos(b), dd = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1]);
+      const dt = Math.max(1, (D[i].t - D[i - 1].t) * fps);
+      if (dd(pa, qb) + dd(pb, qa) < 0.7 * (dd(pa, qa) + dd(pb, qb)) && dd(pa, qa) + dd(pb, qb) > 0.35 * T[i] * Math.min(dt, 3)) { [a, b] = [b, a]; swaps++; } }
+    A.push(a); B.push(b);
+  }
+  // 2) signaux par pied : hauteur (bas du pied) et position le long de la piste par rapport au bassin, en tailles
+  const sig = F => F.map((f, i) => ({ y: (Math.max(f.hy, f.ty) - D[i].hip[1]) / T[i], rx: s * ((f.hx + f.tx) / 2 - D[i].hip[0]) * asp / T[i] }));
+  const lisse = (a, k) => a.map((_, i) => { let m = 0, c = 0; for (let j = Math.max(0, i - k); j <= Math.min(a.length - 1, i + k); j++) if (isFinite(a[j])) { m += a[j]; c++; } return c ? m / c : NaN; });
+  const SA = sig(A), SB = sig(B);
+  const h = Math.max(1, Math.round(0.012 * fps));             // ±1 image à 120 i/s, ±3 à 240 i/s
+  [SA, SB].forEach(S => { const ys = S.map(z => z.y), y3 = ys.map((_, i) => med(ys.slice(Math.max(0, i - 1), i + 2))), rx = lisse(S.map(z => z.rx), h);
+    S.forEach((z, i) => { z.y = y3[i]; z.rxs = rx[i]; });
+    S.forEach((z, i) => { const a = Math.max(0, i - h), b = Math.min(n - 1, i + h), dt = D[b].t - D[a].t; z.v = dt > 0 ? (S[b].rxs - S[a].rxs) / dt : 0; }); });
+  // 3) niveau du sol = distance bassin → pied d'appui, en longueurs de tronc (≈ 1,9) : insensible à la perspective et
+  //    à l'inclinaison de la caméra ; on prend le haut de la distribution sur ±0,5 s (le bassin oscille de ± 3 cm)
+  const W = Math.max(4, Math.round(0.5 * fps)), sol = [];
+  for (let i = 0; i < n; i++) { const L = []; for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) L.push(Math.max(SA[j].y, SB[j].y)); L.sort((x, y) => y - x); sol.push(L[Math.floor(L.length * 0.2)]); }
+  // 4) appui candidat : pied bas et immobile au sol (recule par rapport au bassin à ≈ la vitesse de course)
+  const cand = S => S.map((z, i) => { const v = Math.max(1.5, vmF(D[i].t, p)), nv = z.v * Um / v, bas = z.y >= sol[i] - 0.22;
+    const autre = S === SA ? SB[i] : SA[i];
+    return bas && nv < -0.3 && nv > -2.2 && z.y >= autre.y - 0.08; });
+  const segs = (S, nom) => { const C = cand(S), out = []; let cur = null;
+    for (let i = 0; i <= n; i++) { const on = i < n && (C[i] || (cur && i + 1 < n && C[i + 1] && D[i + 1].t - D[cur.i1].t < 2.5 / fps));
+      if (on) { if (!cur) cur = { pied: nom, i0: i }; cur.i1 = i; }
+      else if (cur) { const d = D[cur.i1].t - D[cur.i0].t + 1 / fps; if (d >= Math.max(2 / fps, 0.035) && d < 0.45) out.push(cur); cur = null; } }
+    return out; };
+  // bornes affinées : le pied recule déjà (par rapport au bassin) juste avant de toucher et juste après le décollage ;
+  // l'appui réel = palier de la hauteur du pied DANS L'IMAGE (la caméra pivote à l'horizontale, donc un pied posé ne
+  // bouge pas verticalement), bornes interpolées au passage du seuil
+  const yImg = F => { const y = F.map(f => Math.max(f.hy, f.ty)); return y.map((_, i) => med(y.slice(Math.max(0, i - 1), i + 2))); };
+  const YA = yImg(A), YB = yImg(B);
+  const bruit = Y => { const d2 = []; for (let i = 1; i < n - 1; i++) d2.push(Math.abs(Y[i + 1] - 2 * Y[i] + Y[i - 1]) / T[i]); return med(d2) || 0.02; };
+  const tolY = { A: Math.max(0.035, 2 * bruit(YA)), B: Math.max(0.035, 2 * bruit(YB)) };
+  const borne = c => { const Y = c.pied === 'A' ? YA : YB, L = c.i1 - c.i0 + 1, q = Math.max(1, Math.floor(L / 4));
+    const pal = med(Y.slice(c.i0 + q, c.i1 - q + 1).length ? Y.slice(c.i0 + q, c.i1 - q + 1) : Y.slice(c.i0, c.i1 + 1));
+    const tol = (opt.tolSol || tolY[c.pied]) * T[c.i0], ecart = i => pal - Y[i];          // > 0 : pied plus haut que le palier
+    const e = Math.max(1, Math.round(0.02 * fps)); let a = c.i0, b = c.i1;
+    while (a > Math.max(0, c.i0 - e) && ecart(a - 1) <= tol) a--; while (a < b && ecart(a) > tol) a++;
+    while (b < Math.min(n - 1, c.i1 + e) && ecart(b + 1) <= tol) b++; while (b > a && ecart(b) > tol) b--;
+    const fr = (i, j) => { const u = ecart(i), w = ecart(j); return u > tol && w <= tol && u !== w ? (u - tol) / (u - w) : 0.5; };
+    const td = a > 0 ? D[a - 1].t + (D[a].t - D[a - 1].t) * fr(a - 1, a) : D[a].t - 0.5 / fps;
+    const to = b < n - 1 ? D[b].t + (D[b + 1].t - D[b].t) * (1 - fr(b + 1, b)) : D[b].t + 0.5 / fps;
+    return { pied: c.pied, td, to: Math.max(to, td + 1 / fps) }; };
+  let C = segs(SA, 'A').concat(segs(SB, 'B')).map(borne)
+    .sort((a, b) => a.td - b.td);
+  // 5) chevauchements : en sprint il n'y a pas de double appui ; deux morceaux du même appui fusionnent
+  C = C.filter(c => c.td > (opt.tMin != null ? opt.tMin : 0.15));             // poussée dans les blocs exclue
+  const R = [];
+  C.forEach(c => { const l = R[R.length - 1];
+    if (l && c.pied === l.pied && c.td - l.to < 0.04) { l.to = Math.max(l.to, c.to); return; }
+    if (l && c.td < l.to) { if (c.to <= l.to) return; l.to = c.td; if (l.to - l.td < 0.025) { R.pop(); } }
+    R.push(Object.assign({}, c)); });
+  if (R.length < 3) return null;
+  // 6a) fausse pose : deux poses trop rapprochées (< 60 % du rythme local) → on garde l'appui le plus long
+  for (let it = 0; it < 6 && R.length > 3; it++) { const dd = R.slice(1).map((c, i) => c.td - R[i].td); let k = -1;
+    for (let i = 0; i < dd.length; i++) { const loc = med(dd.slice(Math.max(0, i - 3), i + 4)); if (dd[i] < 0.6 * loc) { k = i; break; } }
+    if (k < 0) break; const a = R[k], b = R[k + 1]; R.splice((a.to - a.td) >= (b.to - b.td) ? k + 1 : k, 1); }
+  // 6) pas manqués : un intervalle ≈ 2× le rythme local contient un appui non vu → estimé (contact inconnu)
+  const dts = R.slice(1).map((c, i) => c.td - R[i].td);
+  const E = [R[0]];
+  for (let i = 1; i < R.length; i++) { const loc = med(dts.slice(Math.max(0, i - 4), i + 3).filter(d => d > 0.15 && d < 0.4)) || 0.23, dt = R[i].td - R[i - 1].td, k = Math.round(dt / loc);
+    if (k >= 2 && dt > 1.55 * loc && k <= 3) for (let j = 1; j < k; j++) E.push({ pied: '?', td: R[i - 1].td + dt * j / k, to: NaN, est: true });
+    E.push(R[i]); }
+  // 7) pas : appui → appui suivant ; côté donné par l'alternance (pair / impair), étiqueté G/D par vote du squelette
   const pas = [];
-  for (let i = 1; i < T.length; i++) { const a = T[i - 1], b = T[i]; if (a.c === b.c) continue;
-    pas.push({ n: pas.length + 1, t: b.td, x: xm(b.td, p), long: xm(b.td, p) - xm(a.td, p), freq: 1 / (b.td - a.td), contact: b.to - b.td, vol: b.td - a.to, pied: b.c === 'pg' ? 'G' : 'D' }); }
-  const ok = pas.filter(s => s.long > 0.3 && s.long < 3 && s.freq > 2.5 && s.freq < 7);
-  if (!ok.length) return null;
-  const moy = k => ok.reduce((s, z) => s + z[k], 0) / ok.length;
-  return { pas: ok, moy: { long: moy('long'), freq: moy('freq'), contact: moy('contact'), vol: moy('vol') } };
+  for (let i = 1; i < E.length; i++) { const a = E[i - 1], b = E[i], dt = b.td - a.td;
+    pas.push({ n: i, cote: i % 2, t: b.td, x: xmF(b.td, p), v: vmF(b.td, p), long: xmF(b.td, p) - xmF(a.td, p), freq: 1 / dt,
+      contact: b.est ? NaN : b.to - b.td, vol: (a.est || b.est) ? NaN : Math.max(0, b.td - a.to), est: !!b.est }); }
+  pas.forEach(z => { if (!(z.contact >= 0.06 && z.contact <= 0.3)) z.contact = NaN; if (!(z.vol >= 0 && z.vol <= 0.25)) z.vol = NaN; });
+  let ok = pas.filter(z => z.long > 0.3 && z.long < 3 && z.freq > 2.3 && z.freq < 7);
+  // pas aberrant par rapport à ses voisins (fréquence > 135 % de la médiane locale) : fausse pose, écarté
+  const medV = a => { a = a.slice().sort((x, y) => x - y); const k = a.length >> 1; return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2; };
+  ok = ok.filter((z, i) => { const loc = medV(ok.filter((q, j) => j !== i && Math.abs(j - i) <= 4).map(q => q.freq)); return z.freq <= 1.3 * loc; });
+  if (ok.length < 3) return null;
+  // vote G/D : le pied A ou B qui domine les pas pairs
+  const vote = ok.filter(z => !z.est).reduce((m, z) => { const pied = E[z.n].pied; if (pied !== '?') m[z.cote + pied] = (m[z.cote + pied] || 0) + 1; return m; }, {});
+  const pairA = (vote['0A'] || 0) + (vote['1B'] || 0) >= (vote['0B'] || 0) + (vote['1A'] || 0);
+  const labA = opt.gaucheEstA === false ? 'D' : 'G', labB = labA === 'G' ? 'D' : 'G';
+  ok.forEach(z => z.pied = (z.cote === 0) === pairA ? labA : labB);
+  return Object.assign(syntheseFoulees(ok, p, xmF, vmF, opt), { swaps, sens: s, nVu: ok.filter(z => !z.est).length, nEst: ok.filter(z => z.est).length });
 }
+
+// Indicateurs : moyennes, phases, asymétrie, repères de mise en action
+function syntheseFoulees(pas, p, xmF, vmF, opt) {
+  // moyenne robuste : 20 % des valeurs extrêmes de chaque côté écartées dès 5 valeurs (un appui mal vu ne pèse pas)
+  const m = (L, k) => { let a = L.map(z => z[k]).filter(isFinite).sort((x, y) => x - y); if (a.length >= 5) { const c = Math.floor(a.length * 0.2); a = a.slice(c, a.length - c); } return a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN; };
+  const dFin = opt.dFin || Math.ceil(pas[pas.length - 1].x / 5) * 5, x0 = opt.x0 || 0;
+  const pas10 = (dFin - x0) >= 25 ? 10 : (dFin - x0) >= 12 ? Math.round((dFin - x0) / 2) : dFin - x0;
+  const phases = [];
+  for (let a = x0; a < dFin - 0.5; a += pas10) { const b = Math.min(dFin, a + pas10), L = pas.filter(z => z.x > a && z.x <= b + 0.3);
+    if (L.length) phases.push({ de: a, a: b, n: L.length, freq: m(L, 'freq'), long: m(L, 'long'), contact: m(L, 'contact'), vol: m(L, 'vol'), v: m(L, 'v') }); }
+  const cote = c => pas.filter(z => z.pied === c && !z.est), G = cote('G'), Dr = cote('D');
+  const asym = k => { const g = m(G, k), d = m(Dr, k); return isFinite(g) && isFinite(d) && g + d > 0 ? { G: g, D: d, pct: 200 * Math.abs(g - d) / (g + d) } : null; };
+  // nombre de pas pour atteindre 10 m et 30 m (fractionnaire, à partir des appuis)
+  // appuis pour atteindre d (le 1er appui hors des blocs compte 1)
+  const rg = []; pas.forEach((z, i) => { const deb = z.t - 1 / z.freq, saut = i ? Math.max(0, Math.round((deb - pas[i - 1].t) * z.freq)) : 0; rg.push((i ? rg[i - 1] : 1 + Math.max(0, Math.round((deb - 0.3) * z.freq))) + saut + 1); });   // 1er appui hors blocs ≈ 0,3 s   // n° d'appui (pas écartés comptés)
+  const nPas = d => { if (x0 > 0 || opt.lance) return null; const i = pas.findIndex(z => z.x >= d); if (i < 0) return null; const a = pas[i].x - pas[i].long; return rg[i] - 1 + Math.min(1, Math.max(0, (d - a) / pas[i].long)); };
+  const gl = k => pas.map((z, i) => m(pas.slice(Math.max(0, i - 1), i + 2), k));     // moyenne glissante sur 3 pas
+  const vu = pas.filter(z => !z.est);
+  const fin = pas.filter(z => z.x > dFin - pas10), debut = pas.slice(0, 4);
+  return { pas, moy: { long: m(pas, 'long'), freq: m(pas, 'freq'), contact: m(vu, 'contact'), vol: m(vu, 'vol'), duty: m(vu, 'contact') / (m(vu, 'contact') + m(vu, 'vol')) },
+    phases, asym: { contact: asym('contact'), long: asym('long'), vol: asym('vol') },
+    reperes: { pas10: nPas(10), pas30: nPas(30), contactDebut: m(debut.filter(z => !z.est), 'contact'),
+      freqMax: Math.max(...gl('freq').filter(isFinite)), longMax: Math.max(...gl('long').filter(isFinite)), contactMin: Math.min(...gl('contact').filter(isFinite)),
+      freqFin: m(fin, 'freq'), longFin: m(fin, 'long'), contactFin: m(fin.filter(z => !z.est), 'contact'), volFin: m(fin.filter(z => !z.est), 'vol') } };
+}
+const optFoulees = () => ({ aspect: VW / VH, taille: Number(String($('taille').value).replace(',', '.')) || 1.78, dFin: P.res.dFin, tMin: P.res.lance ? -1 : 0.15, lance: !!P.res.lance });
 function rendreFoulees() {
-  const F = P.foulees; if (!F) { $('foulees').innerHTML = '<div class="warn">Pas assez d\'appuis détectés : athlète trop petit à l\'image, flou, ou caché. Filme plus près (×1, 240 i/s, bonne lumière).</div>'; return; }
-  const cell = (k, v, u) => '<div><span>' + k + '</span><b>' + v + '</b> ' + u + '</div>', f = FPS();
-  $('foulees').innerHTML = '<div class="kv">' + cell('Pas détectés', F.pas.length, '') + cell('Fréquence moy.', fmt(F.moy.freq, 2), 'pas/s') + cell('Longueur moy.', fmt(F.moy.long, 2), 'm') + cell('Contact moy.', fmt(F.moy.contact * 1000, 0), 'ms') + cell('Envol moy.', fmt(F.moy.vol * 1000, 0), 'ms') + '</div>' +
-    '<div class="scroll"><table><tr><th>Pas</th><th>Pied</th><th>Appui à</th><th>Longueur</th><th>Fréquence</th><th>Contact</th><th>Envol</th></tr>' +
-    F.pas.map(s => '<tr><td>' + s.n + '</td><td>' + s.pied + '</td><td>' + fmt(s.x, 1) + ' m</td><td>' + fmt(s.long, 2) + ' m</td><td>' + fmt(s.freq, 2) + '</td><td>' + fmt(s.contact * 1000, 0) + ' ms</td><td>' + fmt(s.vol * 1000, 0) + ' ms</td></tr>').join('') + '</table></div>' +
-    '<p class="note">Expérimental. Temps à ± ' + fmt(1000 / f, 0) + ' ms (1 image). Longueur de pas = distance parcourue par le bassin entre deux appuis (modèle). Vérifie quelques appuis à l\'œil avant d\'en tirer des conclusions.</p>';
+  const F = P.foulees; if (!F) { $('foulees').innerHTML = '<div class="warn">Pas assez d\'appuis détectés : athlète trop petit à l\'image, flou, ou caché. Zoome ×2 sur l\'athlète, 240 i/s, bonne lumière, fond dégagé.</div>'; return; }
+  const cell = (k, v, u, sub) => '<div><span>' + k + '</span><b>' + v + '</b> ' + u + (sub ? '<span>' + sub + '</span>' : '') + '</div>', f = FPS(), ms = v => isFinite(v) ? fmt(v * 1000, 0) : '–', nb = (v, d) => isFinite(v) ? fmt(v, d) : '–';
+  const Rp = F.reperes, M = F.moy;
+  let h = '<p class="note">' + F.nVu + ' appuis vus' + (F.nEst ? ', ' + F.nEst + ' estimé' + (F.nEst > 1 ? 's' : '') + ' (caché' + (F.nEst > 1 ? 's' : '') + ' : rythme des pas voisins, sans contact)' : '') + '. Squelette recadré sur l\'athlète' + (F.swaps ? ', ' + F.swaps + ' inversions gauche/droite de l\'IA corrigées' : '') + '.</p>';
+  h += '<div class="kv">' + cell('Fréquence moy.', nb(M.freq, 2), 'pas/s') + cell('Longueur moy.', nb(M.long, 2), 'm') + cell('Contact moy.', ms(M.contact), 'ms') + cell('Envol moy.', ms(M.vol), 'ms')
+    + cell('Contact / (contact + envol)', isFinite(M.duty) ? fmt(M.duty * 100, 0) : '–', '%')
+    + (Rp.pas10 ? cell('Appuis jusqu\'à 10 m', nb(Rp.pas10, 1), '') : '') + (Rp.pas30 ? cell('Appuis jusqu\'à 30 m', nb(Rp.pas30, 1), '') : '') + '</div>';
+  // graphique 1 : fréquence et longueur selon la distance
+  const W = 640, H = 230, L = 44, Rg = 44, T0 = 14, B = 30, X1 = Math.max(10, P.res.dFin), xs = x => L + x / X1 * (W - L - Rg);
+  const fr = F.pas.map(z => z.freq), lo = F.pas.map(z => z.long), fM = Math.ceil(Math.max(5, ...fr) * 2) / 2, fm = Math.floor(Math.min(3, ...fr) * 2) / 2, lM = Math.ceil(Math.max(2.2, ...lo) * 5) / 5, lmn = Math.floor(Math.min(0.8, ...lo) * 5) / 5;
+  const yf = v => T0 + (1 - (v - fm) / (fM - fm)) * (H - T0 - B), yl = v => T0 + (1 - (v - lmn) / (lM - lmn)) * (H - T0 - B);
+  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="fgr" role="img" aria-label="Fréquence et longueur de pas selon la distance">';
+  for (let x = 0; x <= X1; x += 5) g += '<line x1="' + xs(x) + '" x2="' + xs(x) + '" y1="' + T0 + '" y2="' + (H - B) + '" stroke="#2a313b"/><text x="' + xs(x) + '" y="' + (H - 10) + '" fill="#8b98a8" font-size="12" text-anchor="middle">' + x + ' m</text>';
+  for (let v = fm; v <= fM + 1e-9; v += 0.5) g += '<text x="' + (L - 6) + '" y="' + (yf(v) + 4) + '" fill="#3ad1e8" font-size="12" text-anchor="end">' + fmt(v, 1) + '</text>';
+  for (let v = lmn; v <= lM + 1e-9; v += 0.2) g += '<text x="' + (W - Rg + 6) + '" y="' + (yl(v) + 4) + '" fill="#ff8a3d" font-size="12">' + fmt(v, 1) + '</text>';
+  const ligne = (Y, col) => '<polyline fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" points="' + F.pas.map(z => xs(z.x) + ',' + Y(z)).join(' ') + '"/>' + F.pas.map(z => '<circle cx="' + xs(z.x) + '" cy="' + Y(z) + '" r="' + (z.est ? 3 : 4) + '" fill="' + (z.est ? '#0e1116' : col) + '" stroke="' + col + '" stroke-width="1.5"/>').join('');
+  g += ligne(z => yf(z.freq), '#3ad1e8') + ligne(z => yl(z.long), '#ff8a3d') + '</svg>';
+  h += '<h3>Fréquence et longueur de pas</h3><p class="note"><b style="color:var(--piste)">● fréquence (pas/s, gauche)</b> &nbsp; <b style="color:var(--rouge)">● longueur (m, droite)</b> &nbsp; ○ pas estimé</p>' + g;
+  // graphique 2 : contact et envol pas par pas
+  const vu = F.pas, CM = Math.max(0.25, ...vu.map(z => (z.contact || 0) + (z.vol || 0))), bw = (W - L - 10) / vu.length, yc = v => T0 + (1 - v / CM) * (H - T0 - B);
+  g = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="fgr" role="img" aria-label="Temps de contact et d\'envol à chaque pas">';
+  for (let v = 0; v <= CM + 1e-9; v += 0.05) g += '<line x1="' + L + '" x2="' + (W - 10) + '" y1="' + yc(v) + '" y2="' + yc(v) + '" stroke="#2a313b"/><text x="' + (L - 6) + '" y="' + (yc(v) + 4) + '" fill="#8b98a8" font-size="12" text-anchor="end">' + Math.round(v * 1000) + '</text>';
+  vu.forEach((z, i) => { const x = L + i * bw + 2, w = Math.max(2, bw - 4);
+    if (isFinite(z.contact)) g += '<rect x="' + x + '" y="' + yc(z.contact) + '" width="' + w + '" height="' + (yc(0) - yc(z.contact)) + '" rx="2" fill="' + (z.pied === 'G' ? '#3ad1e8' : '#1f8fa0') + '"/>';
+    if (isFinite(z.vol) && isFinite(z.contact)) g += '<rect x="' + x + '" y="' + yc(z.contact + z.vol) + '" width="' + w + '" height="' + (yc(z.contact) - yc(z.contact + z.vol)) + '" rx="2" fill="#56606e"/>';
+    if (z.est) g += '<text x="' + (x + w / 2) + '" y="' + (yc(0) - 6) + '" fill="#8b98a8" font-size="12" text-anchor="middle">?</text>';
+    if (vu.length <= 24 || i % 2 === 0) g += '<text x="' + (x + w / 2) + '" y="' + (H - 10) + '" fill="#8b98a8" font-size="11" text-anchor="middle">' + z.pied + '</text>'; });
+  g += '</svg>';
+  h += '<h3>Contact et envol à chaque pas (ms)</h3><p class="note"><b style="color:var(--piste)">■ contact pied G</b> &nbsp; <b style="color:#1f8fa0">■ contact pied D</b> &nbsp; <b style="color:#8b98a8">■ envol</b> &nbsp; ? pas estimé</p>' + g;
+  // phases
+  h += '<h3>Par phase</h3><div class="scroll"><table><tr><th>Phase</th><th>Pas</th><th>Vitesse</th><th>Fréquence</th><th>Longueur</th><th>Contact</th><th>Envol</th></tr>' +
+    F.phases.map(q => '<tr><td>' + q.de + '–' + q.a + ' m</td><td>' + q.n + '</td><td>' + nb(q.v, 2) + ' m/s</td><td>' + nb(q.freq, 2) + '</td><td>' + nb(q.long, 2) + ' m</td><td>' + ms(q.contact) + ' ms</td><td>' + ms(q.vol) + ' ms</td></tr>').join('') + '</table></div>';
+  // asymétrie
+  const as = (k, lib, f2) => { const a = F.asym[k]; if (!a) return ''; const c = a.pct > 15 ? 'var(--err)' : a.pct > 8 ? 'var(--rouge)' : 'var(--ok)';
+    return '<tr><td>' + lib + '</td><td>' + f2(a.G) + '</td><td>' + f2(a.D) + '</td><td style="color:' + c + ';font-weight:700">' + fmt(a.pct, 0) + ' %</td></tr>'; };
+  h += '<h3>Gauche / droite</h3><div class="scroll"><table><tr><th></th><th>Pied G</th><th>Pied D</th><th>Écart</th></tr>' + as('contact', 'Contact', v => ms(v) + ' ms') + as('vol', 'Envol qui suit', v => ms(v) + ' ms') + as('long', 'Longueur du pas', v => nb(v, 2) + ' m') + '</table></div>' +
+    '<p class="note">Vert &lt; 8 %, orange 8–15 %, rouge &gt; 15 %. Le côté G/D vient de l\'IA : vérifie sur la vidéo qui est qui avant de conclure. Une asymétrie de contact ne compte que si elle revient d\'un test à l\'autre.</p>';
+  // repères
+  h += '<h3>Repères</h3><div class="kv">' + cell('Fréquence max', nb(Rp.freqMax, 2), 'pas/s', 'moyenne de 3 pas') + cell('Longueur max', nb(Rp.longMax, 2), 'm', 'moyenne de 3 pas') + cell('Contact le plus court', ms(Rp.contactMin), 'ms', 'moyenne de 3 pas')
+    + (P.res.lance ? '' : cell('Contact, 4 premiers appuis', ms(Rp.contactDebut), 'ms')) + cell('Fin de course : fréquence', nb(Rp.freqFin, 2), 'pas/s') + cell('Fin de course : longueur', nb(Rp.longFin, 2), 'm') + cell('Fin de course : contact', ms(Rp.contactFin), 'ms') + '</div>';
+  h += '<details><summary>Détail pas par pas</summary><div class="scroll"><table><tr><th>Pas</th><th>Pied</th><th>Appui à</th><th>Vitesse</th><th>Longueur</th><th>Fréquence</th><th>Contact</th><th>Envol</th></tr>' +
+    F.pas.map(z => '<tr' + (z.est ? ' style="color:var(--soft)"' : '') + '><td>' + z.n + (z.est ? ' ?' : '') + '</td><td>' + z.pied + '</td><td>' + fmt(z.x, 1) + ' m</td><td>' + fmt(z.v, 2) + '</td><td>' + fmt(z.long, 2) + ' m</td><td>' + fmt(z.freq, 2) + '</td><td>' + ms(z.contact) + '</td><td>' + ms(z.vol) + '</td></tr>').join('') + '</table></div></details>';
+  h += '<p class="note">Précision : instant de pose ≈ ± ' + fmt(Math.max(8, 1000 / f), 0) + ' ms ; temps de contact ≈ ± 20 à 30 ms si l\'athlète est petit à l\'image (contact plutôt surestimé). Fréquence et longueur sont fiables ; compare les contacts d\'un test à l\'autre filmés pareil, pas à des normes de labo. Longueur de pas = déplacement du bassin entre deux poses (modèle).</p>';
+  $('foulees').innerHTML = h;
 }
 
 /* =================== Enregistrement dans l'appli FV (même session que fv.html) =================== */
@@ -727,7 +879,7 @@ $('bSave').onclick = () => {
     const lt = { id: 'lc-' + (nom + $('dTest').value + R.tFin.toFixed(3)).split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7), nom, date: $('dTest').value, elan: P.proto.E, zone: R.dFin, temps: +R.tFin.toFixed(3),
       vMoy: +R.vMoy.toFixed(3), vBest: +R.best.v.toFixed(3), tranche: R.best.de + '-' + R.best.a + ' m', cadence: FPS(), remarque: ['piquets (caméra ' + (R.geo ? R.geo.Dp : P.proto.Dp) + ' m)', $('rem').value.trim()].filter(Boolean).join(' · ') };
     $('bSave').disabled = true; msgS('');
-    api({ op: 'saveLance', test: lt }).then(d => { R.enregistre = true; $('bSave').textContent = 'Enregistré ✓'; window.fvSignal({ nom: d.nom || nom });
+    api({ op: 'saveLance', test: lt }).then(d => { R.enregistre = true; R.idTest = lt.id; R.nomOk = d.nom || nom; if (P.foulees) envoyerFoulees(); $('bSave').textContent = 'Enregistré ✓'; window.fvSignal({ nom: d.nom || nom });
       msgS(d.deja ? 'Ce test était déjà enregistré.' : 'Test lancé enregistré pour ' + esc(d.nom || nom) + '.' + (d.plan ? (d.plan.ok ? '<br>Plan d\'entraînement : onglet « Profil FV (auto) » mis à jour (' + esc(d.plan.titre) + ').' : '<br>Plan d\'entraînement non mis à jour : ' + esc(d.plan.msg)) : ''), true); })
       .catch(e => { $('bSave').disabled = false; msgS(e.message); });
     return;
@@ -738,15 +890,31 @@ $('bSave').onclick = () => {
     remarque: ['piquets (caméra ' + (R.geo ? R.geo.Dp : pr.Dp) + ' m, ligne ' + (R.geo ? R.geo.e : pr.e) + ' m' + (R.geo ? ', géométrie corrigée' : '') + ')', $('rem').value.trim(), fo ? 'pas ' + fo.freq.toFixed(2) + '/s × ' + fo.long.toFixed(2) + ' m, contact ' + Math.round(fo.contact * 1000) + ' ms' : ''].filter(Boolean).join(' · '),
     masse: num('masse'), taille: num('taille'), temp: num('temp'), splits: sp, vmax: R.p.v, tau: R.p.tau,
     fv: { F0: fv.F0, V0: fv.V0, Pmax: fv.Pmax, RFmax: fv.RFmax, DRF: fv.DRF, RF10: fv.RF10 }, distance: R.dFin, depart: 'mvt', ralenti: 1, cadence: FPS(), valide: true, nVal: R.pts.length,
-    camera: null, rmse: +R.rmse.toFixed(3), couverture: 100, mesures: R.pts, source: 'video', methode: 'piquets', foulees: fo || null };
+    camera: null, rmse: +R.rmse.toFixed(3), couverture: 100, mesures: R.pts, source: 'video', methode: 'piquets', foulees: P.foulees ? resumeFoulees() : null };
   $('bSave').disabled = true; msgS('');
-  api({ op: 'save', test }).then(d => { R.enregistre = true; $('bSave').textContent = 'Enregistré ✓'; window.fvSignal({ nom: d.nom || nom }); msgS(d.deja ? 'Ce test était déjà enregistré.' : 'Test enregistré pour ' + esc(d.nom || nom) + '.' + (document.documentElement.classList.contains('embed') ? '' : ' <a href="fv.html">Voir son profil force-vitesse</a>') + (d.plan ? (d.plan.ok ? '<br>Plan d\'entraînement : onglet « Profil FV (auto) » mis à jour (' + esc(d.plan.titre) + ').' : '<br>Plan d\'entraînement non mis à jour : ' + esc(d.plan.msg)) : ''), true); })
+  api({ op: 'save', test }).then(d => { R.enregistre = true; R.idTest = test.id; R.nomOk = d.nom || nom; if (P.foulees) envoyerFoulees(); $('bSave').textContent = 'Enregistré ✓'; window.fvSignal({ nom: d.nom || nom }); msgS(d.deja ? 'Ce test était déjà enregistré.' : 'Test enregistré pour ' + esc(d.nom || nom) + '.' + (document.documentElement.classList.contains('embed') ? '' : ' <a href="fv.html">Voir son profil force-vitesse</a>') + (d.plan ? (d.plan.ok ? '<br>Plan d\'entraînement : onglet « Profil FV (auto) » mis à jour (' + esc(d.plan.titre) + ').' : '<br>Plan d\'entraînement non mis à jour : ' + esc(d.plan.msg)) : ''), true); })
     .catch(e => { $('bSave').disabled = false; msgS(e.message); });
 };
 /* =================== Envoi dans le plan d'entraînement =================== */
 const msgP = (t, ok) => { $('planMsg').innerHTML = t ? '<span class="' + (ok ? 'okb' : 'warn') + '" style="display:block">' + t + '</span>' : ''; };
+/* foulées → appli FV (onglet « Foulées ») et plan (onglet « Profil FV (auto) ») */
+function resumeFoulees() {
+  const F = P.foulees, M = F.moy, Rp = F.reperes, r3 = v => isFinite(v) ? Math.round(v * 1000) / 1000 : null, a = k => F.asym[k] ? +F.asym[k].pct.toFixed(1) : null;
+  return { type: P.res.lance ? 'lan' : 'arr', n: F.nVu, est: F.nEst, freq: r3(M.freq), long: r3(M.long), contact: r3(M.contact), vol: r3(M.vol), duty: r3(M.duty), pas10: r3(Rp.pas10), pas30: r3(Rp.pas30),
+    freqMax: r3(Rp.freqMax), longMax: r3(Rp.longMax), contactMin: r3(Rp.contactMin), contactDebut: P.res.lance ? null : r3(Rp.contactDebut), asymContact: a('contact'), asymVol: a('vol'), asymLong: a('long'),
+    phases: F.phases.map(q => ({ de: q.de, a: q.a, n: q.n, v: r3(q.v), freq: r3(q.freq), long: r3(q.long), contact: r3(q.contact), vol: r3(q.vol) })),
+    pas: F.pas.map(z => [r3(z.x), r3(z.freq), r3(z.long), r3(z.contact), r3(z.vol), z.pied, z.est ? 1 : 0]) };
+}
+function envoyerFoulees() {
+  const R = P.res; if (!R || !R.idTest || !P.foulees || !tok()) return;
+  $('poseMsg').textContent = 'Enregistrement des foulées…';
+  api({ op: 'foulees', id: R.idTest, nom: R.nomOk || $('nom').value.trim(), date: $('dTest').value, f: resumeFoulees() })
+    .then(d => { $('poseMsg').textContent = 'Foulées enregistrées dans l\'appli FV' + (d.plan && d.plan.ok ? ' et dans le plan (onglet « Profil FV (auto) »).' : d.plan ? ' ; plan non mis à jour : ' + d.plan.msg : '.'); window.fvSignal({ nom: d.nom }); })
+    .catch(e => { $('poseMsg').textContent = 'Foulées non enregistrées : ' + e.message; });
+}
 function valeursPlan() {
   const R = P.res, fv = R.fv || {}, v = {};
+  const fo = P.foulees && P.foulees.moy; if (fo) { if (isFinite(fo.freq)) v.freq = +fo.freq.toFixed(2); if (isFinite(fo.long)) v.longPas = +fo.long.toFixed(2); if (isFinite(fo.contact)) v.contact = Math.round(fo.contact * 1000); if (isFinite(fo.vol)) v.vol = Math.round(fo.vol * 1000); }
   if (R.lance) { v.vLance = +R.vMoy.toFixed(2); return v; }
   const t30 = R.pts.find(x => x[0] === 30); if (t30) v.t30 = +t30[1].toFixed(3); else if (R.geo && R.dFin >= 29) v.t30 = +tA(30, R.p).toFixed(3);
   if (fv.F0) { v.F0 = +fv.F0.toFixed(2); v.V0 = +fv.V0.toFixed(2); v.Pmax = +fv.Pmax.toFixed(1); v.DRF = +fv.DRF.toFixed(4); v.RFmax = +fv.RFmax.toFixed(3); if (fv.RF10) v.RF10 = +fv.RF10.toFixed(3); }
@@ -773,7 +941,7 @@ function envoyerPlan(nom, col, remplacer) {
 $('dTest').value = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 try { const q = new URLSearchParams(location.search).get('nom'); if (q) $('nom').value = q; } catch (e) {}
 majLogin(); chargerListe();
-window.__P = P; window.__EV = () => EV; window.__appuis = appuis; window.__voir = voir;
+window.__P = P; window.__EV = () => EV; window.__appuis = appuis; window.__rendreF = rendreFoulees; window.__envoyerF = () => envoyerFoulees(); window.__optF = () => optFoulees(); window.__rendreF = rendreFoulees; window.__optF = () => optFoulees(); window.__voir = voir;
 }
 </script>
 </body>
